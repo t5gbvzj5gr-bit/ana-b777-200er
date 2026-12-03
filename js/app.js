@@ -62,6 +62,7 @@ function ageInfo(a) {
 const seatText = v => (v === null || v === undefined || v === "") ? "—" : `${v}席`;
 
 let aircraft = [];
+let selectedIds = new Set();
 let session = null;
 let currentId = null; // 編集中・詳細表示中の機体 id（未設定表示時は registration を使う）
 const isAdmin = () => !!session;
@@ -110,7 +111,7 @@ async function init() {
 
 // ---------------- データ取得 ----------------
 async function loadAircraft() {
-  document.getElementById("fleet").innerHTML = '<tr><td colspan="7" class="loading">Supabaseから読み込み中…</td></tr>';
+  document.getElementById("fleet").innerHTML = '<tr><td colspan="8" class="loading">Supabaseから読み込み中…</td></tr>';
   const { data, error } = await db()
     .from("aircraft")
     .select("*")
@@ -171,14 +172,17 @@ function render() {
   });
   const tbody = document.getElementById("fleet");
   document.getElementById("editHead").style.display = isAdmin() ? "" : "none";
+  document.getElementById("checkHead").style.display = isAdmin() ? "" : "none";
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty">該当する機体がありません。</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">該当する機体がありません。</td></tr>';
+    updateBulkbar();
     return;
   }
   tbody.innerHTML = rows.map(a => {
     const info = ageInfo(a);
     return `
     <tr>
+      ${isAdmin() ? `<td data-label="選択"><input type="checkbox" class="row-check" data-id="${esc(a.id || "")}" ${a.id && selectedIds.has(a.id) ? "checked" : ""} ${a.id ? "" : "disabled"}></td>` : ""}
       <td data-label="機体番号" class="reg" data-action="detail" data-key="${esc(a.id ?? a.registration)}">${esc(a.registration)}</td>
       <td data-label="機種">${esc(a.aircraft_type)}${a.variant ? `<br><small style="color:#667789">${esc(a.variant)}</small>` : ""}</td>
       <td data-label="座席数">${seatText(a.seat_count)}</td>
@@ -188,6 +192,32 @@ function render() {
       ${isAdmin() ? `<td data-label="編集"><button class="btn" data-action="edit" data-key="${esc(a.id ?? a.registration)}">編集</button></td>` : ""}
     </tr>`;
   }).join("");
+  updateBulkbar();
+}
+
+// ---------------- 一括編集 ----------------
+function updateBulkbar() {
+  // 存在しない機体の選択は掃除する
+  const valid = new Set(aircraft.map(a => a.id).filter(Boolean));
+  selectedIds = new Set([...selectedIds].filter(id => valid.has(id)));
+  document.getElementById("bulkCount").textContent = selectedIds.size;
+  document.getElementById("bulkbar").classList.toggle("show", isAdmin() && selectedIds.size > 0);
+}
+
+async function bulkApply() {
+  if (!selectedIds.size) return;
+  const op = document.getElementById("bulkOperation").value;
+  const st = document.getElementById("bulkStatus").value;
+  const patch = {};
+  if (op !== "__keep__") patch.operation_type = op === "__null__" ? null : op;
+  if (st !== "__keep__") patch.status = st;
+  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態）を選んでください。"); return; }
+  const ids = [...selectedIds];
+  if (!confirm(`選択した ${ids.length} 件に変更を適用します。よろしいですか？`)) return;
+  const { error } = await db().from("aircraft").update(patch).in("id", ids);
+  if (error) { alert("一括更新に失敗しました：" + error.message); return; }
+  selectedIds.clear();
+  await loadAircraft();
 }
 
 function renderStats() {
@@ -497,6 +527,12 @@ function buildStatusOptions() {
     '<option value="all">運用：すべて</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
   document.getElementById("fOperation").innerHTML =
     '<option value="">未設定</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("bulkOperation").innerHTML =
+    '<option value="__keep__">運用区分：変更しない</option>' +
+    OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("") +
+    '<option value="__null__">運用区分：未設定に戻す</option>';
+  document.getElementById("bulkStatus").innerHTML =
+    '<option value="__keep__">状態：変更しない</option>' + STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
 }
 
 function bindEvents() {
@@ -523,6 +559,27 @@ function bindEvents() {
   });
   document.getElementById("lightbox").addEventListener("click", () =>
     document.getElementById("lightbox").classList.remove("show"));
+
+  // 一括編集：チェックボックス
+  document.getElementById("fleet").addEventListener("change", e => {
+    if (!e.target.classList.contains("row-check")) return;
+    const id = e.target.dataset.id;
+    if (!id) return;
+    if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
+    updateBulkbar();
+  });
+  document.getElementById("selectAll").addEventListener("change", e => {
+    document.querySelectorAll(".row-check:not(:disabled)").forEach(cb => {
+      cb.checked = e.target.checked;
+      if (e.target.checked) selectedIds.add(cb.dataset.id); else selectedIds.delete(cb.dataset.id);
+    });
+    updateBulkbar();
+  });
+  document.getElementById("bulkApply").addEventListener("click", bulkApply);
+  document.getElementById("bulkClear").addEventListener("click", () => {
+    selectedIds.clear();
+    render();
+  });
 
   document.body.addEventListener("click", e => {
     const el = e.target.closest("[data-action]");
