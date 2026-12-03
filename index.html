@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANA Aircraft Fleet Database</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261203-3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
+<script src="js/supabase.js?v=20261203-3"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -45,6 +45,17 @@
 <button class="btn primary" id="addBtn">＋ 機体を追加</button>
 </div>
 
+<div class="bulkbar" id="bulkbar">
+<h3>☑ 一括編集（<span id="bulkCount">0</span>件選択中）</h3>
+<div class="toolbar" style="margin:10px 0 0">
+<select id="bulkOperation"></select>
+<select id="bulkStatus"></select>
+<button class="btn primary" id="bulkApply">一括適用</button>
+<button class="btn" id="bulkClear">選択を解除</button>
+</div>
+<small>一覧のチェックボックスで機体を選んで、運用区分・状態をまとめて変更できます。</small>
+</div>
+
 <div class="toolbar">
 <input id="search" type="search" placeholder="機体番号・MSN・機種・型式・状態で検索">
 <select id="typeFilter"></select>
@@ -67,7 +78,7 @@
 </div>
 
 <div class="panel"><table><thead><tr>
-<th>機体番号</th><th>機種 / 型式</th><th>座席数</th><th>国内線 / 国際線</th><th>機齢</th><th>状態</th><th id="editHead" style="display:none">編集</th>
+<th id="checkHead" style="display:none"><input type="checkbox" id="selectAll" title="表示中をすべて選択"></th><th>機体番号</th><th>機種 / 型式</th><th>座席数</th><th>国内線 / 国際線</th><th>機齢</th><th>状態</th><th id="editHead" style="display:none">編集</th>
 </tr></thead><tbody id="fleet"></tbody></table></div>
 
 <p class="note">データは Supabase Database に保存されています。写真は Supabase Storage（aircraft-photos）に保存され、機体詳細から閲覧できます。写真の著作権は各撮影者に帰属します。</p>
@@ -153,6 +164,6 @@
 <!-- 写真拡大 -->
 <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="機体写真の拡大表示"></div>
 
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20261203-3"></script>
 </body>
 </html>
