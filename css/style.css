@@ -70,4 +70,19 @@ tr:last-child td{border:0}
 .note{color:#667789;font-size:11px;line-height:1.7;margin-top:16px}
 footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-size:11px}
 .loading{padding:28px;text-align:center;color:#667789;font-size:13px}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}table{min-width:900px}.panel{overflow:auto}.top{align-items:flex-start;flex-direction:column}}
+.detail-section{margin:22px 0 10px;font-size:15px;color:#07538f;border-bottom:2px solid #e8f4ff;padding-bottom:6px}
+@media(max-width:700px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid{grid-template-columns:1fr}
+  .top{align-items:flex-start;flex-direction:column}
+  /* スマホでは一覧をカード形式にする（横スクロールなし） */
+  .panel{border:0;background:transparent;overflow:visible}
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tbody tr{background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:10px 14px;margin-bottom:12px}
+  tbody td{border:0;border-bottom:1px solid #eef2f6;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
+  tbody td:last-child{border-bottom:0}
+  tbody td::before{content:attr(data-label);font-size:11px;color:#627386;font-weight:700;text-align:left;white-space:nowrap}
+  tbody td.reg{font-size:16px}
+  .empty{display:block;text-align:center}
+}
