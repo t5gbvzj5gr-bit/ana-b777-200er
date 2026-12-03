@@ -7,17 +7,20 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#17212b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
 header{background:linear-gradient(135deg,#06172c,#07538f);color:#fff;padding:30px 20px}
-.wrap{max-width:1100px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.wrap{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px}
 h1{margin:5px 0;font-size:30px}.sub{opacity:.9}.btn{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}
 .admin{background:#fff;color:#07538f}.logout{background:#16334f;color:#fff}
-main{max-width:1100px;margin:24px auto;padding:0 20px}
+main{max-width:1120px;margin:24px auto;padding:0 20px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:18px}.card b{font-size:24px;color:#07538f}.card span{display:block;color:#667789;font-size:12px;margin-top:4px}
 .toolbar{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}input,select{border:1px solid #dbe3ec;border-radius:9px;padding:11px;font-size:14px;background:#fff}input{flex:1;min-width:220px}
-.panel{background:#fff;border:1px solid #dbe3ec;border-radius:15px;overflow:hidden}table{width:100%;border-collapse:collapse}th,td{padding:13px;border-bottom:1px solid #e5ebf1;text-align:left;font-size:13px}th{background:#f7f9fc;font-size:11px;color:#627386}tr:last-child td{border:0}.reg{font-weight:800;color:#07538f}.badge{background:#e8f4ff;color:#07538f;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700}
-.modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.box{background:#fff;border-radius:16px;padding:24px;width:min(480px,100%);box-shadow:0 15px 50px #0004}.box h2{margin-top:0}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#667789;margin-bottom:5px}.field input,.field select{width:100%}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.primary{background:#07538f;color:#fff}.danger{background:#ffe8e8;color:#a50000}
+.panel{background:#fff;border:1px solid #dbe3ec;border-radius:15px;overflow:hidden}table{width:100%;border-collapse:collapse}th,td{padding:13px;border-bottom:1px solid #e5ebf1;text-align:left;font-size:13px}th{background:#f7f9fc;font-size:11px;color:#627386}tr:last-child td{border:0}.reg{font-weight:800;color:#07538f;cursor:pointer}.reg:hover{text-decoration:underline}.badge{background:#e8f4ff;color:#07538f;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700}
 .adminbar{display:none;background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:16px;margin:18px 0}.adminbar.show{display:block}.adminbar h3{margin:0 0 10px}.adminbar small{color:#667789}
-footer{max-width:1100px;margin:20px auto 40px;padding:0 20px;color:#758596;font-size:11px}
-@media(max-width:700px){.stats{grid-template-columns:1fr}table{min-width:900px}.panel{overflow:auto}.top{align-items:flex-start;flex-direction:column}}
+.modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:20px;z-index:10}.modal.show{display:flex}.box{background:#fff;border-radius:16px;padding:24px;width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 15px 50px #0004}
+.detail-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.photo{min-height:280px;border-radius:14px;background:linear-gradient(135deg,#dfeaf3,#eef4f8);display:flex;align-items:center;justify-content:center;overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover;min-height:280px}.photo-placeholder{text-align:center;color:#667789;padding:30px}.photo-placeholder b{display:block;font-size:46px;color:#07538f;margin-bottom:8px}
+.detail-title{font-size:30px;color:#07538f;margin:0 0 6px}.detail-sub{color:#667789;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.item{border:1px solid #dbe3ec;border-radius:10px;padding:12px;background:#fafcff}.item small{display:block;color:#718092;font-size:11px;margin-bottom:4px}.item strong{font-size:14px}.photo-link{display:inline-block;margin-top:14px;text-decoration:none;color:#07538f;font-weight:700}
+.field{margin:12px 0}.field label{display:block;font-size:12px;color:#667789;margin-bottom:5px}.field input,.field select{width:100%}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.primary{background:#07538f;color:#fff}.danger{background:#ffe8e8;color:#a50000}
+.note{color:#667789;font-size:11px;line-height:1.7;margin-top:16px}footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-size:11px}
+@media(max-width:700px){.stats{grid-template-columns:1fr}.detail-hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}table{min-width:900px}.panel{overflow:auto}.top{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -30,76 +33,124 @@ footer{max-width:1100px;margin:20px auto 40px;padding:0 20px;color:#758596;font-
 <main>
 <div class="stats">
 <div class="card"><b id="count">0</b><span>掲載機体数</span></div>
-<div class="card"><b>777-200ER</b><span>機種</span></div>
+<div class="card"><b>PW4090 / PW4074D</b><span>搭載エンジン</span></div>
 <div class="card"><b>ANA</b><span>運航会社</span></div>
 </div>
 
 <div class="adminbar" id="adminbar">
 <h3>🔧 管理者モード</h3>
-<small>機体情報を編集できます。変更内容はこのブラウザのローカル保存領域に保存されます。</small><br><br>
+<small>機体情報を編集できます。変更内容はこのブラウザに保存されます。</small><br><br>
 <button class="btn primary" onclick="openEdit(-1)">＋ 機体を追加</button>
 </div>
 
 <div class="toolbar">
-<input id="search" type="search" placeholder="機体番号・製造番号・Line No.で検索">
+<input id="search" type="search" placeholder="機体番号・製造番号・Line No.・エンジンで検索">
 <select id="group"><option value="all">すべて表示</option><option value="715">JA715A～JA717A</option><option value="741">JA741A～JA745A</option></select>
 </div>
 
 <div class="panel"><table><thead><tr>
-<th>機体番号</th><th>型式</th><th>製造番号 / Line No.</th><th>登録年月</th><th>状態</th><th id="editHead" style="display:none">編集</th>
+<th>機体番号</th><th>型式</th><th>搭載エンジン</th><th>製造番号 / Line No.</th><th>状態</th><th id="editHead" style="display:none">編集</th>
 </tr></thead><tbody id="fleet"></tbody></table></div>
-<p style="color:#667789;font-size:11px;line-height:1.7">※ このデモ版はブラウザ内にデータを保存します。別の端末やブラウザとは共有されません。実際に公開する場合は、サーバー側認証とデータベースを使う構成に変更するのがおすすめです。</p>
+
+<p class="note">写真は機体番号ごとの航空フォトページへ移動できます。写真の著作権は各撮影者・掲載サイトに帰属します。エンジン情報は公開されている機体リストを参照しています。</p>
 </main>
 <footer>ANA Boeing 777-200ER Fleet Database / Admin Demo</footer>
 
-<div class="modal" id="loginModal"><div class="box">
+<!-- 詳細 -->
+<div class="modal" id="detailModal"><div class="box">
+<div class="detail-hero">
+<div class="photo" id="detailPhoto"></div>
+<div>
+<h2 class="detail-title" id="dReg"></h2><div class="detail-sub" id="dType"></div>
+<div class="grid">
+<div class="item"><small>搭載エンジン</small><strong id="dEngine"></strong></div>
+<div class="item"><small>製造番号 (MSN)</small><strong id="dMsn"></strong></div>
+<div class="item"><small>Line No.</small><strong id="dLine"></strong></div>
+<div class="item"><small>登録年月</small><strong id="dDate"></strong></div>
+<div class="item"><small>状態</small><strong id="dStatus"></strong></div>
+<div class="item"><small>備考</small><strong id="dNote"></strong></div>
+</div>
+<a class="photo-link" id="photoLink" target="_blank" rel="noopener">📷 この機体の写真を見る</a>
+</div>
+</div>
+<div class="actions"><button class="btn" onclick="closeDetail()">閉じる</button></div>
+</div></div>
+
+<!-- ログイン -->
+<div class="modal" id="loginModal"><div class="box" style="max-width:480px">
 <h2>🔐 管理者ログイン</h2><p style="font-size:13px;color:#667789">管理者パスワードを入力してください。</p>
 <div class="field"><label>パスワード</label><input id="password" type="password" autocomplete="current-password"></div>
 <div id="loginError" style="color:#b00020;font-size:12px;display:none">パスワードが違います。</div>
 <div class="actions"><button class="btn" onclick="closeLogin()">キャンセル</button><button class="btn primary" onclick="login()">ログイン</button></div>
 </div></div>
 
-<div class="modal" id="editModal"><div class="box">
+<!-- 編集 -->
+<div class="modal" id="editModal"><div class="box" style="max-width:600px">
 <h2 id="editTitle">機体を編集</h2>
 <div class="field"><label>機体番号</label><input id="fReg"></div>
 <div class="field"><label>型式</label><input id="fType"></div>
+<div class="field"><label>搭載エンジン</label><input id="fEngine" placeholder="例: PW4090"></div>
 <div class="field"><label>製造番号 (MSN)</label><input id="fMsn"></div>
 <div class="field"><label>Line No.</label><input id="fLine"></div>
 <div class="field"><label>登録年月</label><input id="fDate" placeholder="例: 2006/05"></div>
 <div class="field"><label>状態</label><select id="fStatus"><option>運用中</option><option>整備中</option><option>退役</option><option>保管</option><option>その他</option></select></div>
+<div class="field"><label>備考</label><input id="fNote" placeholder="特別塗装・過去の塗装など"></div>
+<div class="field"><label>写真URL（任意）</label><input id="fPhoto" placeholder="画像URLを指定すると詳細画面に表示"></div>
 <div class="actions"><button class="btn danger" id="deleteBtn" onclick="removeAircraft()">削除</button><button class="btn" onclick="closeEdit()">キャンセル</button><button class="btn primary" onclick="saveAircraft()">保存</button></div>
 </div></div>
 
 <script>
 const initial=[
-{reg:"JA715A",type:"Boeing 777-281ER",msn:"32646",line:"563",date:"2006/05",status:"運用中",group:"715"},
-{reg:"JA716A",type:"Boeing 777-281ER",msn:"33414",line:"574",date:"2006/06",status:"運用中",group:"715"},
-{reg:"JA717A",type:"Boeing 777-281ER",msn:"33415",line:"580",date:"2006/08",status:"運用中",group:"715"},
-{reg:"JA741A",type:"Boeing 777-281ER",msn:"40900",line:"1005",date:"2012/04",status:"運用中",group:"741"},
-{reg:"JA742A",type:"Boeing 777-281ER",msn:"40901",line:"1016",date:"2012/05",status:"運用中",group:"741"},
-{reg:"JA743A",type:"Boeing 777-281ER",msn:"40902",line:"1090",date:"2013/03",status:"運用中",group:"741"},
-{reg:"JA744A",type:"Boeing 777-281ER",msn:"40903",line:"1102",date:"2013/05",status:"運用中",group:"741"},
-{reg:"JA745A",type:"Boeing 777-281ER",msn:"40904",line:"1112",date:"2013/06",status:"運用中",group:"741"}
+{reg:"JA715A",type:"Boeing 777-281/ER",engine:"PW4090",msn:"32646",line:"563",date:"2006/05",status:"運用中",group:"715",note:"Previously Japan, Endless Discovery livery.",photo:"https://flyteam.jp/registration/JA715A/photo"},
+{reg:"JA716A",type:"Boeing 777-281/ER",engine:"PW4090",msn:"33414",line:"574",date:"2006/06",status:"運用中",group:"715",note:"",photo:"https://flyteam.jp/registration/JA716A/photo"},
+{reg:"JA717A",type:"Boeing 777-281/ER",engine:"PW4090",msn:"33415",line:"580",date:"2006/08",status:"運用中",group:"715",note:"",photo:"https://flyteam.jp/registration/JA717A/photo"},
+{reg:"JA741A",type:"Boeing 777-281/ER",engine:"PW4074D",msn:"40900",line:"1005",date:"2012/04",status:"運用中",group:"741",note:"元 HELLO 2020 JET.",photo:"https://flyteam.jp/registration/JA741A/photo"},
+{reg:"JA742A",type:"Boeing 777-281/ER",engine:"PW4074D",msn:"40901",line:"1016",date:"2012/05",status:"運用中",group:"741",note:"元 ご当地プレーン：薩摩川内市.",photo:"https://flyteam.jp/registration/JA742A/photo"},
+{reg:"JA743A",type:"Boeing 777-281/ER",engine:"PW4074D",msn:"40902",line:"1090",date:"2013/03",status:"運用中",group:"741",note:"元 C-3PO ANA JET.",photo:"https://flyteam.jp/registration/JA743A/photo"},
+{reg:"JA744A",type:"Boeing 777-281/ER",engine:"PW4074D",msn:"40903",line:"1102",date:"2013/05",status:"運用中",group:"741",note:"元 心ひとつに！！行こう2020.",photo:"https://flyteam.jp/registration/JA744A/photo"},
+{reg:"JA745A",type:"Boeing 777-281/ER",engine:"PW4074D",msn:"40904",line:"1112",date:"2013/06",status:"運用中",group:"741",note:"元 鬼滅の刃 じぇっと‐参‐.",photo:"https://flyteam.jp/registration/JA745A/photo"}
 ];
+
 let aircraft=JSON.parse(localStorage.getItem("ana777fleet")||"null")||initial;
 let logged=false,current=-1;
+const ADMIN_PASSWORD="ANA777"; // デモ用。公開サイトではサーバー側認証推奨。
 
-// DEMO PASSWORD: ANA777
-// 公開サイトではこの方式を使わず、サーバー側認証に変更してください。
-const ADMIN_PASSWORD="ANA777";
-
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 function render(){
  const q=document.getElementById("search").value.toLowerCase(),g=document.getElementById("group").value;
- const rows=aircraft.filter(a=>(g==="all"||a.group===g)&&[a.reg,a.msn,a.line,a.type].some(v=>v.toLowerCase().includes(q)));
+ const rows=aircraft.filter(a=>(g==="all"||a.group===g)&&[a.reg,a.msn,a.line,a.type,a.engine].some(v=>String(v).toLowerCase().includes(q)));
  document.getElementById("count").textContent=aircraft.length;
- document.getElementById("fleet").innerHTML=rows.map((a)=>{
+ document.getElementById("fleet").innerHTML=rows.map(a=>{
   const i=aircraft.indexOf(a);
-  return `<tr><td class="reg">${esc(a.reg)}</td><td>${esc(a.type)}</td><td>${esc(a.msn)} / ${esc(a.line)}</td><td>${esc(a.date)}</td><td><span class="badge">${esc(a.status)}</span></td>
-  ${logged?`<td><button class="btn" onclick="openEdit(${i})">編集</button></td>`:""}</tr>`;
+  return `<tr>
+   <td class="reg" onclick="openDetail(${i})">${esc(a.reg)}</td>
+   <td>${esc(a.type)}</td><td>${esc(a.engine)}</td>
+   <td>${esc(a.msn)} / ${esc(a.line)}</td>
+   <td><span class="badge">${esc(a.status)}</span></td>
+   ${logged?`<td><button class="btn" onclick="openEdit(${i})">編集</button></td>`:""}
+  </tr>`;
  }).join("");
  document.getElementById("editHead").style.display=logged?"table-cell":"none";
 }
-function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function openDetail(i){
+ const a=aircraft[i];
+ document.getElementById("dReg").textContent=a.reg;
+ document.getElementById("dType").textContent=a.type;
+ document.getElementById("dEngine").textContent=a.engine||"—";
+ document.getElementById("dMsn").textContent=a.msn||"—";
+ document.getElementById("dLine").textContent=a.line||"—";
+ document.getElementById("dDate").textContent=a.date||"—";
+ document.getElementById("dStatus").textContent=a.status||"—";
+ document.getElementById("dNote").textContent=a.note||"—";
+ const p=document.getElementById("detailPhoto");
+ p.innerHTML=a.photo && a.photo.match(/\.(jpg|jpeg|png|webp)(\?.*)?$/i)
+  ? `<img src="${esc(a.photo)}" alt="${esc(a.reg)}">`
+  : `<div class="photo-placeholder"><b>✈</b><div>${esc(a.reg)}<br>航空フォト</div></div>`;
+ const link=document.getElementById("photoLink");
+ link.href=a.photo||`https://www.google.com/search?q=${encodeURIComponent(a.reg+" ANA Boeing 777-200 photo")}`;
+ document.getElementById("detailModal").classList.add("show");
+}
+function closeDetail(){document.getElementById("detailModal").classList.remove("show")}
 function openLogin(){document.getElementById("loginModal").classList.add("show");document.getElementById("password").focus()}
 function closeLogin(){document.getElementById("loginModal").classList.remove("show");document.getElementById("password").value="";document.getElementById("loginError").style.display="none"}
 function login(){
@@ -109,27 +160,27 @@ function login(){
 }
 function logout(){logged=false;document.getElementById("loginBtn").style.display="inline-block";document.getElementById("logoutBtn").style.display="none";document.getElementById("adminbar").classList.remove("show");render()}
 function openEdit(i){
- current=i;const a=i<0?{reg:"",type:"Boeing 777-281ER",msn:"",line:"",date:"",status:"運用中",group:"715"}:aircraft[i];
+ current=i;
+ const a=i<0?{reg:"",type:"Boeing 777-281/ER",engine:"PW4090",msn:"",line:"",date:"",status:"運用中",group:"715",note:"",photo:""}:aircraft[i];
  document.getElementById("editTitle").textContent=i<0?"機体を追加":"機体を編集";
  document.getElementById("deleteBtn").style.display=i<0?"none":"inline-block";
- ["Reg","Type","Msn","Line","Date"].forEach(x=>document.getElementById("f"+x).value=a[x.toLowerCase()==="reg"?"reg":x.toLowerCase()]);
- document.getElementById("fStatus").value=a.status;
+ document.getElementById("fReg").value=a.reg;document.getElementById("fType").value=a.type;document.getElementById("fEngine").value=a.engine;
+ document.getElementById("fMsn").value=a.msn;document.getElementById("fLine").value=a.line;document.getElementById("fDate").value=a.date;
+ document.getElementById("fStatus").value=a.status;document.getElementById("fNote").value=a.note||"";document.getElementById("fPhoto").value=a.photo||"";
  document.getElementById("editModal").classList.add("show");
 }
 function closeEdit(){document.getElementById("editModal").classList.remove("show")}
 function saveAircraft(){
- const reg=document.getElementById("fReg").value.trim(); if(!reg){alert("機体番号を入力してください");return}
- const a={reg,type:document.getElementById("fType").value.trim(),msn:document.getElementById("fMsn").value.trim(),line:document.getElementById("fLine").value.trim(),date:document.getElementById("fDate").value.trim(),status:document.getElementById("fStatus").value,group:reg.match(/JA71[5-7]A/)? "715":"741"};
+ const reg=document.getElementById("fReg").value.trim();
+ if(!reg){alert("機体番号を入力してください");return}
+ const a={reg,type:document.getElementById("fType").value.trim(),engine:document.getElementById("fEngine").value.trim(),msn:document.getElementById("fMsn").value.trim(),line:document.getElementById("fLine").value.trim(),date:document.getElementById("fDate").value.trim(),status:document.getElementById("fStatus").value,group:reg.match(/JA71[5-7]A/)? "715":"741",note:document.getElementById("fNote").value.trim(),photo:document.getElementById("fPhoto").value.trim()};
  if(current<0) aircraft.push(a); else aircraft[current]=a;
  localStorage.setItem("ana777fleet",JSON.stringify(aircraft));closeEdit();render();
 }
 function removeAircraft(){if(current>=0&&confirm("この機体を削除しますか？")){aircraft.splice(current,1);localStorage.setItem("ana777fleet",JSON.stringify(aircraft));closeEdit();render()}}
-document.getElementById("loginBtn").onclick=openLogin;
-document.getElementById("logoutBtn").onclick=logout;
+document.getElementById("loginBtn").onclick=openLogin;document.getElementById("logoutBtn").onclick=logout;
 document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-document.getElementById("search").oninput=render;
-document.getElementById("group").onchange=render;
-render();
+document.getElementById("search").oninput=render;document.getElementById("group").onchange=render;render();
 </script>
 </body>
 </html>
