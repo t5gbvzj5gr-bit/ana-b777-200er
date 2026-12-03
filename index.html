@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANA Aircraft Fleet Database</title>
-<link rel="stylesheet" href="css/style.css?v=20261203-5">
+<link rel="stylesheet" href="css/style.css?v=20261203-6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js?v=20261203-5"></script>
+<script src="js/supabase.js?v=20261203-6"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -53,7 +53,17 @@
 <button class="btn primary" id="bulkApply">一括適用</button>
 <button class="btn" id="bulkClear">選択を解除</button>
 </div>
-<small>一覧のチェックボックスで機体を選んで、運用区分・状態をまとめて変更できます。</small>
+<div id="bulkRetireField" style="display:none;margin-top:10px">
+<label style="font-size:13px">退役日 <input id="bulkRetireDate" type="text" placeholder="例: 2024/03/31" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px"></label>
+</div>
+<div class="toolbar" style="margin:10px 0 0">
+<input id="bulkSeatTotal" type="number" min="0" step="1" placeholder="総座席数" style="width:110px">
+<input id="bulkSeatF" type="number" min="0" step="1" placeholder="F" style="width:80px">
+<input id="bulkSeatC" type="number" min="0" step="1" placeholder="C" style="width:80px">
+<input id="bulkSeatPY" type="number" min="0" step="1" placeholder="PY" style="width:80px">
+<input id="bulkSeatY" type="number" min="0" step="1" placeholder="Y" style="width:80px">
+</div>
+<small>一覧のチェックボックスで機体を選んで、運用区分・状態・座席数をまとめて変更できます。座席数は入力した項目だけ変更され、空欄は変更しません（総座席数が空でクラス別を入れた場合は合計が総座席数になります）。</small>
 </div>
 
 <div class="toolbar">
@@ -98,6 +108,7 @@
 <div class="item"><small>ANA登録日</small><strong id="dAnaDate"></strong></div>
 <div class="item"><small>機齢</small><strong id="dAge"></strong></div>
 <div class="item"><small>現在の状態</small><strong id="dStatus"></strong></div>
+<div class="item"><small>退役日</small><strong id="dRetire"></strong></div>
 </div>
 
 <h3 class="detail-section">座席構成</h3>
@@ -149,6 +160,7 @@
 <div class="field"><label>初飛行日</label><input id="fFirstFlight" placeholder="例: 2006/05"></div>
 <div class="field"><label>ANA登録日</label><input id="fAnaDate" placeholder="例: 2006/05"></div>
 <div class="field"><label>状態</label><select id="fStatus"></select></div>
+<div class="field" id="retireField" style="display:none"><label>退役日</label><input id="fRetireDate" type="text" placeholder="例: 2024/03/31"></div>
 <div class="field"><label>国内線 / 国際線</label><select id="fOperation"></select></div>
 <div class="field"><label>総座席数</label><input id="fSeatTotal" type="number" min="0" step="1" placeholder="例: 212（空欄でも可）"></div>
 <div class="field"><label>First Class (F)</label><input id="fSeatF" type="number" min="0" step="1" placeholder="例: 8"></div>
@@ -164,6 +176,6 @@
 <!-- 写真拡大 -->
 <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="機体写真の拡大表示"></div>
 
-<script src="js/app.js?v=20261203-5"></script>
+<script src="js/app.js?v=20261203-6"></script>
 </body>
 </html>

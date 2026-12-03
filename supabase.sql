@@ -29,6 +29,7 @@ create table if not exists public.aircraft (
   premium_economy_seats  integer,
   economy_class_seats    integer,
   operation_type         text,
+  retirement_date        text,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
@@ -41,7 +42,8 @@ alter table public.aircraft
   add column if not exists business_class_seats integer,
   add column if not exists premium_economy_seats integer,
   add column if not exists economy_class_seats integer,
-  add column if not exists operation_type text;
+  add column if not exists operation_type text,
+  add column if not exists retirement_date text;
 
 -- updated_at 自動更新
 create or replace function public.set_updated_at()
