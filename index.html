@@ -27,10 +27,15 @@
 <div class="card"><b id="statMaintenance">0</b><span>整備中</span></div>
 <div class="card"><b id="statRetired">0</b><span>退役</span></div>
 <div class="card"><b id="statTypes">0</b><span>掲載機種数</span></div>
+<div class="card"><b id="statSeatsTotal">—</b><span>総座席数</span></div>
+<div class="card"><b id="statDomestic">0</b><span>国内線機材数</span></div>
+<div class="card"><b id="statInternational">0</b><span>国際線機材数</span></div>
+<div class="card"><b id="statBoth">0</b><span>国内線・国際線両用機材数</span></div>
+<div class="card"><b id="statAvgAge">—</b><span>平均機齢</span></div>
 </div>
 
 <div class="card type-stats">
-<h3>機種ごとの保有数</h3>
+<h3>機種ごとの保有数・平均機齢</h3>
 <div class="chips" id="typeChips"></div>
 </div>
 
@@ -43,10 +48,26 @@
 <div class="toolbar">
 <input id="search" type="search" placeholder="機体番号・MSN・機種・型式・状態で検索">
 <select id="typeFilter"></select>
+<select id="operationFilter"></select>
+<select id="statusFilter"></select>
+<select id="ageFilter">
+<option value="all">機齢：すべて</option>
+<option value="lt10">10年未満</option>
+<option value="10to20">10年以上 20年未満</option>
+<option value="ge20">20年以上</option>
+<option value="unknown">機齢不明</option>
+</select>
+<select id="seatFilter">
+<option value="all">座席数：すべて</option>
+<option value="lt200">200席未満</option>
+<option value="200to299">200〜299席</option>
+<option value="ge300">300席以上</option>
+<option value="unknown">未登録</option>
+</select>
 </div>
 
 <div class="panel"><table><thead><tr>
-<th>機体番号</th><th>機種 / 型式</th><th>搭載エンジン</th><th>製造番号 / Line No.</th><th>ANA登録日</th><th>状態</th><th id="editHead" style="display:none">編集</th>
+<th>機体番号</th><th>機種 / 型式</th><th>座席数</th><th>国内線 / 国際線</th><th>機齢</th><th>状態</th><th id="editHead" style="display:none">編集</th>
 </tr></thead><tbody id="fleet"></tbody></table></div>
 
 <p class="note">データは Supabase Database に保存されています。写真は Supabase Storage（aircraft-photos）に保存され、機体詳細から閲覧できます。写真の著作権は各撮影者に帰属します。</p>
@@ -56,14 +77,32 @@
 <!-- 詳細 -->
 <div class="modal" id="detailModal"><div class="box">
 <h2 class="detail-title" id="dReg"></h2><div class="detail-sub" id="dType"></div>
+
+<h3 class="detail-section">基本情報</h3>
 <div class="grid">
 <div class="item"><small>搭載エンジン</small><strong id="dEngine"></strong></div>
 <div class="item"><small>製造番号 (MSN)</small><strong id="dMsn"></strong></div>
 <div class="item"><small>Line No.</small><strong id="dLine"></strong></div>
 <div class="item"><small>初飛行日</small><strong id="dFirstFlight"></strong></div>
 <div class="item"><small>ANA登録日</small><strong id="dAnaDate"></strong></div>
-<div class="item"><small>状態</small><strong id="dStatus"></strong></div>
-<div class="item" style="grid-column:1/-1"><small>備考</small><strong id="dNote"></strong></div>
+<div class="item"><small>機齢</small><strong id="dAge"></strong></div>
+<div class="item"><small>現在の状態</small><strong id="dStatus"></strong></div>
+</div>
+
+<h3 class="detail-section">座席構成</h3>
+<div class="grid">
+<div class="item"><small>総座席数</small><strong id="dSeatTotal"></strong></div>
+<div class="item"><small>First Class (F)</small><strong id="dSeatF"></strong></div>
+<div class="item"><small>Business Class (C)</small><strong id="dSeatC"></strong></div>
+<div class="item"><small>Premium Economy (PY)</small><strong id="dSeatPY"></strong></div>
+<div class="item"><small>Economy Class (Y)</small><strong id="dSeatY"></strong></div>
+</div>
+<div id="dSeatCheck" style="font-size:12px;margin-top:8px"></div>
+
+<h3 class="detail-section">運用</h3>
+<div class="grid">
+<div class="item"><small>国内線 / 国際線</small><strong id="dOperation"></strong></div>
+<div class="item"><small>備考</small><strong id="dNote"></strong></div>
 </div>
 
 <h3 style="margin:22px 0 10px;font-size:15px">📷 写真ギャラリー</h3>
@@ -99,6 +138,13 @@
 <div class="field"><label>初飛行日</label><input id="fFirstFlight" placeholder="例: 2006/05"></div>
 <div class="field"><label>ANA登録日</label><input id="fAnaDate" placeholder="例: 2006/05"></div>
 <div class="field"><label>状態</label><select id="fStatus"></select></div>
+<div class="field"><label>国内線 / 国際線</label><select id="fOperation"></select></div>
+<div class="field"><label>総座席数</label><input id="fSeatTotal" type="number" min="0" step="1" placeholder="例: 212（空欄でも可）"></div>
+<div class="field"><label>First Class (F)</label><input id="fSeatF" type="number" min="0" step="1" placeholder="例: 8"></div>
+<div class="field"><label>Business Class (C)</label><input id="fSeatC" type="number" min="0" step="1" placeholder="例: 56"></div>
+<div class="field"><label>Premium Economy (PY)</label><input id="fSeatPY" type="number" min="0" step="1" placeholder="例: 0"></div>
+<div class="field"><label>Economy Class (Y)</label><input id="fSeatY" type="number" min="0" step="1" placeholder="例: 148"></div>
+<div id="seatWarn" style="font-size:12px;display:none"></div>
 <div class="field"><label>備考</label><textarea id="fNote" rows="3" placeholder="特別塗装・過去の塗装など"></textarea></div>
 <div class="form-error" id="editError"></div>
 <div class="actions"><button class="btn danger" id="deleteBtn">削除</button><button class="btn" id="editCancel">キャンセル</button><button class="btn primary" id="saveBtn">保存</button></div>

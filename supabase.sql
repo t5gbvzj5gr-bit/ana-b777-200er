@@ -23,9 +23,25 @@ create table if not exists public.aircraft (
   ana_registration_date text,
   status               text not null default '運用中',
   notes                text,
+  seat_count             integer,
+  first_class_seats      integer,
+  business_class_seats   integer,
+  premium_economy_seats  integer,
+  economy_class_seats    integer,
+  operation_type         text,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
+
+-- 既存環境向けの追加カラム（新規作成時は上の定義に含まれています。
+-- 既存テーブルに対しても安全に実行できます）
+alter table public.aircraft
+  add column if not exists seat_count integer,
+  add column if not exists first_class_seats integer,
+  add column if not exists business_class_seats integer,
+  add column if not exists premium_economy_seats integer,
+  add column if not exists economy_class_seats integer,
+  add column if not exists operation_type text;
 
 -- updated_at 自動更新
 create or replace function public.set_updated_at()
