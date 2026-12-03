@@ -13,6 +13,7 @@ const AIRCRAFT_TYPES = [
 ];
 const STATUSES = ["運用中", "予約登録", "整備中", "退役", "保管", "その他"];
 const PHOTO_BUCKET = "aircraft-photos";
+let photoThumbs = {}; // aircraft_id -> 最初の写真の public_url（一覧サムネイル用）
 
 // Supabase 未設定時の表示専用データ（supabase.sql の初期データと同じ8機）
 const SEED_AIRCRAFT = [
@@ -125,6 +126,8 @@ async function loadAircraft() {
     hideBanner();
     aircraft = data || [];
   }
+  await loadThumbs();
+  buildLiveryFilter();
   render();
 }
 
@@ -139,6 +142,35 @@ async function loadPhotos(aircraftId) {
   return data || [];
 }
 
+// 一覧サムネイル用：全写真から機体ごとの最初の1枚を取得
+async function loadThumbs() {
+  photoThumbs = {};
+  if (!SUPABASE_CONFIGURED) return;
+  const { data, error } = await db()
+    .from("aircraft_photos")
+    .select("aircraft_id, public_url")
+    .order("created_at", { ascending: true });
+  if (error) { console.error(error); return; }
+  (data || []).forEach(p => {
+    if (p.public_url && !(p.aircraft_id in photoThumbs)) photoThumbs[p.aircraft_id] = p.public_url;
+  });
+}
+
+// 特別塗装フィルタ＆入力候補を、登録済みの値から構築
+function buildLiveryFilter() {
+  const sel = document.getElementById("liveryFilter");
+  if (!sel) return;
+  const cur = sel.value || "all";
+  const values = [...new Set(aircraft.map(a => (a.special_livery || "").trim()).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="all">特別塗装：すべて</option>' +
+    '<option value="__any__">特別塗装：あり</option>' +
+    '<option value="__none__">特別塗装：なし</option>' +
+    values.map(v => `<option>${esc(v)}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : "all";
+  const dl = document.getElementById("liveryOptions");
+  if (dl) dl.innerHTML = values.map(v => `<option value="${esc(v)}">`).join("");
+}
+
 // ---------------- 一覧・ダッシュボード描画 ----------------
 function render() {
   renderStats();
@@ -148,10 +180,14 @@ function render() {
   const st = document.getElementById("statusFilter").value;
   const ageF = document.getElementById("ageFilter").value;
   const seatF = document.getElementById("seatFilter").value;
+  const livF = document.getElementById("liveryFilter").value;
   const rows = aircraft.filter(a => {
     if (g !== "all" && a.aircraft_type !== g) return false;
     if (op !== "all" && (a.operation_type || "") !== op) return false;
     if (st !== "all" && a.status !== st) return false;
+    if (livF === "__any__" && !(a.special_livery || "").trim()) return false;
+    if (livF === "__none__" && (a.special_livery || "").trim()) return false;
+    if (livF !== "all" && livF !== "__any__" && livF !== "__none__" && (a.special_livery || "") !== livF) return false;
     if (ageF !== "all") {
       const info = ageInfo(a);
       if (!info) { if (ageF !== "unknown") return false; }
@@ -168,7 +204,7 @@ function render() {
       else if (seatF === "ge300" && !(s >= 300)) return false;
       else if (seatF === "unknown") return false;
     }
-    return [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine, a.operation_type]
+    return [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine, a.operation_type, a.special_livery]
       .some(v => String(v ?? "").toLowerCase().includes(q));
   });
   const list = document.getElementById("fleet");
@@ -184,14 +220,20 @@ function render() {
     const opPill = a.operation_type ? `<span class="op-pill ${opClass(a.operation_type)}">${esc(opShort(a.operation_type))}</span>` : "";
     const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill ${a.status === "予約登録" ? "st-res" : "st"}">${esc(a.status)}</span>` : "";
     const wifi = a.wifi === true ? '<span class="fr-wifi">Wi-Fi ○</span>' : a.wifi === false ? '<span class="fr-wifi">Wi-Fi ×</span>' : "";
+    const liveryPill = (a.special_livery || "").trim() ? `<span class="op-pill livery">${esc(a.special_livery)}</span>` : "";
+    const thumb = a.id && photoThumbs[a.id]
+      ? `<img class="fr-thumb" src="${esc(photoThumbs[a.id])}" alt="${esc(a.registration)}の写真" loading="lazy">`
+      : '<div class="fr-thumb fr-thumb-empty">✈</div>';
     const seats = seatCompact(a);
     return `
     <div class="fleet-row" data-action="detail" data-key="${key}">
+      ${thumb}
+      <div class="fr-main">
       <div class="fr-line1">
         ${isAdmin() ? `<input type="checkbox" class="row-check" data-id="${esc(a.id || "")}" ${a.id && selectedIds.has(a.id) ? "checked" : ""} ${a.id ? "" : "disabled"}>` : ""}
         <span class="fr-reg">${esc(a.registration)}</span>
         <span class="fr-type">${esc(shortType(a))}</span>
-        <span class="fr-right">${wifi}${opPill}${statusPill}
+        <span class="fr-right">${wifi}${liveryPill}${opPill}${statusPill}
         ${isAdmin() ? `<button class="btn fr-edit" data-action="edit" data-key="${key}">編集</button>` : ""}</span>
       </div>
       <div class="fr-line2">
@@ -200,6 +242,7 @@ function render() {
         ${info ? `<span>機齢 ${esc(info.text)}</span>` : ""}
         ${a.status === "退役" && a.retirement_date ? `<span>退役 ${esc(a.retirement_date)}</span>` : ""}
         ${seats ? `<span class="fr-seats">${esc(seats)}</span>` : ""}
+      </div>
       </div>
     </div>`;
   }).join("");
@@ -306,6 +349,7 @@ async function bulkAddSave() {
     first_class_seats: sF, business_class_seats: sC,
     premium_economy_seats: sPY, economy_class_seats: sY,
     operation_type: document.getElementById("bAddOperation").value || null,
+    special_livery: document.getElementById("bAddLivery").value.trim() || null,
     retirement_date: null,
     wifi: document.getElementById("bAddWifi").value === "yes" ? true
       : document.getElementById("bAddWifi").value === "no" ? false : null,
@@ -333,6 +377,8 @@ async function bulkApply() {
   const st = document.getElementById("bulkStatus").value;
   const patch = {};
   if (op !== "__keep__") patch.operation_type = op === "__null__" ? null : op;
+  const bLivery = document.getElementById("bulkLivery").value.trim();
+  if (bLivery) patch.special_livery = bLivery;
   const bw = document.getElementById("bulkWifi").value;
   if (bw !== "__keep__") patch.wifi = bw === "yes" ? true : bw === "no" ? false : null;
   if (st !== "__keep__") {
@@ -356,7 +402,7 @@ async function bulkApply() {
   if (bTotal !== null && bAnyClass && bSum !== bTotal) {
     if (!confirm(`座席数が一致しません。\nF+C+PY+Y = ${bSum}席 / 総座席数 = ${bTotal}席\nこのまま適用しますか？`)) return;
   }
-  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態・Wi-Fi・座席数）を選ぶか入力してください。"); return; }
+  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態・Wi-Fi・特別塗装・座席数）を選ぶか入力してください。"); return; }
   const ids = [...selectedIds];
   if (!confirm(`選択した ${ids.length} 件に変更を適用します。よろしいですか？`)) return;
   const { error } = await db().from("aircraft").update(patch).in("id", ids);
@@ -431,6 +477,7 @@ async function openDetail(key) {
   document.getElementById("dStatus").textContent = a.status || "—";
   document.getElementById("dRetire").textContent = a.retirement_date || "—";
   document.getElementById("dWifi").textContent = a.wifi === true ? "あり" : a.wifi === false ? "なし" : "—";
+  document.getElementById("dLivery").textContent = (a.special_livery || "").trim() || "通常塗装";
   document.getElementById("dOperation").textContent = a.operation_type || "—";
   const info = ageInfo(a);
   document.getElementById("dAge").textContent = info ? `${info.text}（${info.decimal}年 / ${info.baseLabel}基準）` : "—";
@@ -525,6 +572,7 @@ function openEdit(key) {
   document.getElementById("fSeatY").value = a?.economy_class_seats ?? "";
   document.getElementById("fOperation").value = a?.operation_type || "";
   document.getElementById("fWifi").value = a?.wifi === true ? "yes" : a?.wifi === false ? "no" : "";
+  document.getElementById("fLivery").value = a?.special_livery || "";
   document.getElementById("fNote").value = a?.notes || "";
   updateSeatWarn();
   document.getElementById("editError").style.display = "none";
@@ -600,6 +648,7 @@ async function saveAircraft() {
       ? (document.getElementById("fRetireDate").value.trim() || null) : null,
     wifi: document.getElementById("fWifi").value === "yes" ? true
       : document.getElementById("fWifi").value === "no" ? false : null,
+    special_livery: document.getElementById("fLivery").value.trim() || null,
     notes: document.getElementById("fNote").value.trim() || null
   };
   // 座席の整合性チェック（警告を出して確認する）
@@ -712,7 +761,7 @@ function buildStatusOptions() {
 function bindEvents() {
   document.getElementById("search").addEventListener("input", render);
   document.getElementById("typeFilter").addEventListener("change", render);
-  ["operationFilter", "statusFilter", "ageFilter", "seatFilter"].forEach(id =>
+  ["operationFilter", "statusFilter", "ageFilter", "seatFilter", "liveryFilter"].forEach(id =>
     document.getElementById(id).addEventListener("change", render));
   ["fSeatTotal", "fSeatF", "fSeatC", "fSeatPY", "fSeatY"].forEach(id =>
     document.getElementById(id).addEventListener("input", updateSeatWarn));
