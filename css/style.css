@@ -45,7 +45,7 @@ tr:last-child td{border:0}
 .bulkbar.show{display:block}
 .bulkbar h3{margin:0;font-size:15px}
 .bulkbar small{color:#667789}
-input[type="checkbox"].row-check,input[type="checkbox"]#selectAll{width:20px;height:20px;accent-color:#07538f;cursor:pointer}
+input[type="checkbox"].row-check,input[type="checkbox"]#selectAll{width:15px;height:15px;accent-color:#07538f;cursor:pointer;flex:none}
 .adminbar h3{margin:0 0 10px}
 .adminbar small{color:#667789}
 .modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:20px;z-index:10}
