@@ -79,7 +79,10 @@ footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-
 .detail-section{margin:22px 0 10px;font-size:15px;color:#07538f;border-bottom:2px solid #e8f4ff;padding-bottom:6px}
 /* 機体一覧（リスト形式） */
 .fleet-list{background:#fff;border:1px solid #dbe3ec;border-radius:16px;overflow:hidden}
-.fleet-row{padding:14px 18px;border-bottom:1px solid #edf1f5;cursor:pointer}
+.fleet-row{padding:14px 18px;border-bottom:1px solid #edf1f5;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.fr-main{flex:1;min-width:0}
+.fr-thumb{width:84px;height:63px;object-fit:cover;border-radius:8px;flex:none;background:#eef2f6}
+.fr-thumb-empty{display:flex;align-items:center;justify-content:center;color:#9db2c6;font-size:22px}
 .fleet-row:last-child{border-bottom:0}
 .fleet-row:hover{background:#f7fbff}
 .fr-line1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -93,6 +96,7 @@ footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-
 .op-pill.both{background:#f3e8ff;color:#7e22ce}
 .op-pill.other{background:#e5e7eb;color:#4b5563}
 .op-pill.st{background:#fee2e2;color:#b91c1c}
+.op-pill.livery{background:#fef3c7;color:#92400e}
 .op-pill.st-res{background:#dbeafe;color:#1d4ed8}
 .fr-edit{padding:6px 12px;font-size:12px}
 .fr-line2{margin-top:7px;display:flex;gap:16px;flex-wrap:wrap;color:#7c8a99;font-size:13.5px}
