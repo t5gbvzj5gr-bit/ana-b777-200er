@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANA Aircraft Fleet Database</title>
-<link rel="stylesheet" href="css/style.css?v=20261203-8">
+<link rel="stylesheet" href="css/style.css?v=20261203-9">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js?v=20261203-8"></script>
+<script src="js/supabase.js?v=20261203-9"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -43,6 +43,7 @@
 <h3>🔧 管理者モード</h3>
 <small><span id="adminEmail"></span> でログイン中です。変更内容は Supabase Database に保存されます。</small><br><br>
 <button class="btn primary" id="addBtn">＋ 機体を追加</button>
+<button class="btn" id="bulkAddBtn">＋ 一括追加</button>
 </div>
 
 <div class="bulkbar" id="bulkbar">
@@ -149,6 +150,28 @@
 <div class="actions"><button class="btn" id="loginCancel">キャンセル</button><button class="btn primary" id="loginSubmit">ログイン</button></div>
 </div></div>
 
+<!-- 一括追加 -->
+<div class="modal" id="bulkAddModal"><div class="box mid">
+<h2>機体を一括追加</h2>
+<div class="field"><label>最初の機体番号</label><input id="bAddStart" placeholder="例: JA111A"></div>
+<div class="field"><label>追加する機数</label><input id="bAddCount" type="number" min="1" max="50" step="1" placeholder="例: 3"></div>
+<div id="bulkAddPreview" style="font-size:13px;color:#07538f;background:#eef6ff;border-radius:10px;padding:10px 12px;display:none"></div>
+<div class="field"><label>機種</label>
+<input id="bAddType" list="aircraftTypes" placeholder="機種を選択・入力"></div>
+<div class="field"><label>型式</label><input id="bAddVariant" placeholder="例: Boeing 777-281/ER"></div>
+<div class="field"><label>エンジン</label><input id="bAddEngine" placeholder="例: PW4090"></div>
+<div class="field"><label>状態</label><select id="bAddStatus"></select></div>
+<div class="field"><label>国内線 / 国際線</label><select id="bAddOperation"></select></div>
+<div class="field"><label>Wi-Fi</label><select id="bAddWifi"><option value="">未設定</option><option value="yes">あり</option><option value="no">なし</option></select></div>
+<div class="field"><label>総座席数</label><input id="bAddSeatTotal" type="number" min="0" step="1" placeholder="空欄でも可"></div>
+<div class="field"><label>First Class (F)</label><input id="bAddSeatF" type="number" min="0" step="1"></div>
+<div class="field"><label>Business Class (C)</label><input id="bAddSeatC" type="number" min="0" step="1"></div>
+<div class="field"><label>Premium Economy (PY)</label><input id="bAddSeatPY" type="number" min="0" step="1"></div>
+<div class="field"><label>Economy Class (Y)</label><input id="bAddSeatY" type="number" min="0" step="1"></div>
+<div id="bulkAddError" style="color:#b00020;font-size:13px;display:none"></div>
+<div class="actions"><button class="btn danger" style="visibility:hidden">削除</button><span style="flex:1"></span><button class="btn" id="bulkAddCancel">キャンセル</button><button class="btn primary" id="bulkAddSave">一括追加</button></div>
+</div></div>
+
 <!-- 編集 -->
 <div class="modal" id="editModal"><div class="box mid">
 <h2 id="editTitle">機体を編集</h2>
@@ -180,6 +203,6 @@
 <!-- 写真拡大 -->
 <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="機体写真の拡大表示"></div>
 
-<script src="js/app.js?v=20261203-8"></script>
+<script src="js/app.js?v=20261203-9"></script>
 </body>
 </html>
