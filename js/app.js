@@ -11,7 +11,7 @@ const AIRCRAFT_TYPES = [
   "Boeing 777-200", "Boeing 777-200ER", "Boeing 777-300", "Boeing 777-300ER",
   "Boeing 787-8", "Boeing 787-9", "Boeing 787-10", "DHC8-400"
 ];
-const STATUSES = ["運用中", "整備中", "退役", "保管", "その他"];
+const STATUSES = ["運用中", "予約登録", "整備中", "退役", "保管", "その他"];
 const PHOTO_BUCKET = "aircraft-photos";
 
 // Supabase 未設定時の表示専用データ（supabase.sql の初期データと同じ8機）
@@ -182,7 +182,7 @@ function render() {
     const info = ageInfo(a);
     const key = esc(a.id ?? a.registration);
     const opPill = a.operation_type ? `<span class="op-pill ${opClass(a.operation_type)}">${esc(opShort(a.operation_type))}</span>` : "";
-    const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill st">${esc(a.status)}</span>` : "";
+    const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill ${a.status === "予約登録" ? "st-res" : "st"}">${esc(a.status)}</span>` : "";
     const wifi = a.wifi === true ? '<span class="fr-wifi">Wi-Fi ○</span>' : a.wifi === false ? '<span class="fr-wifi">Wi-Fi ×</span>' : "";
     const seats = seatCompact(a);
     return `
@@ -228,6 +228,94 @@ function seatCompact(a) {
   if (parts.length) return parts.join(",");
   if (total) return `${total}席`;
   return "";
+}
+
+// ---------------- 一括追加 ----------------
+// 最初の番号の数字部分を1ずつ増やした機体番号を生成する（例: JA111A, 3機 → JA112A, JA113A, JA114A）
+function genRegistrations(start, count) {
+  const m = String(start || "").trim().toUpperCase().match(/^([A-Z]+)(\d+)([A-Z]*)$/);
+  if (!m) return null;
+  const [, prefix, numStr, suffix] = m;
+  const base = parseInt(numStr, 10);
+  const regs = [];
+  for (let i = 1; i <= count; i++) {
+    regs.push(prefix + String(base + i).padStart(numStr.length, "0") + suffix);
+  }
+  return regs;
+}
+function openBulkAdd() {
+  document.getElementById("bAddStatus").value = "予約登録";
+  document.getElementById("bulkAddError").style.display = "none";
+  updateBulkAddPreview();
+  document.getElementById("bulkAddModal").classList.add("show");
+}
+function closeBulkAdd() { document.getElementById("bulkAddModal").classList.remove("show"); }
+function updateBulkAddPreview() {
+  const box = document.getElementById("bulkAddPreview");
+  const start = document.getElementById("bAddStart").value;
+  const count = Number(document.getElementById("bAddCount").value);
+  if (!start.trim() || !count || count < 1) { box.style.display = "none"; return; }
+  const regs = genRegistrations(start, count);
+  if (!regs) {
+    box.style.display = "block";
+    box.textContent = "機体番号の形式を確認してください（例: JA111A）。";
+    return;
+  }
+  const existing = new Set(aircraft.map(a => String(a.registration).toUpperCase()));
+  box.style.display = "block";
+  box.innerHTML = "追加される機体：" + regs.map(r =>
+    existing.has(r) ? `<span style="color:#b00020">${esc(r)}（登録済みのため除外）</span>` : esc(r)
+  ).join("、");
+}
+async function bulkAddSave() {
+  const errBox = document.getElementById("bulkAddError");
+  const showErr = msg => { errBox.textContent = msg; errBox.style.display = "block"; };
+  errBox.style.display = "none";
+  const start = document.getElementById("bAddStart").value;
+  const count = Number(document.getElementById("bAddCount").value);
+  const type = document.getElementById("bAddType").value.trim();
+  if (!start.trim()) return showErr("最初の機体番号を入力してください。");
+  if (!count || count < 1 || count > 50) return showErr("追加する機数は1〜50で入力してください。");
+  if (!type) return showErr("機種を入力してください。");
+  const regs = genRegistrations(start, count);
+  if (!regs) return showErr("機体番号の形式を確認してください（例: JA111A）。");
+  const existing = new Set(aircraft.map(a => String(a.registration).toUpperCase()));
+  const targets = regs.filter(r => !existing.has(r));
+  const skipped = regs.length - targets.length;
+  if (!targets.length) return showErr("追加できる機体がありません（すべて登録済みです）。");
+  // 座席（編集画面と同じルール：総数が空ならクラス合計を総数にする／不一致は確認）
+  const sTotal = numOrNull("bAddSeatTotal");
+  const sF = numOrNull("bAddSeatF"), sC = numOrNull("bAddSeatC"),
+        sPY = numOrNull("bAddSeatPY"), sY = numOrNull("bAddSeatY");
+  const sClasses = [sF, sC, sPY, sY];
+  const sSum = sClasses.reduce((s, v) => s + (v || 0), 0);
+  let seatTotal = sTotal;
+  if (seatTotal === null && sClasses.some(v => v !== null)) seatTotal = sSum;
+  if (sTotal !== null && sClasses.some(v => v !== null) && sSum !== sTotal) {
+    if (!confirm(`座席数が一致しません。\nF+C+PY+Y = ${sSum}席 / 総座席数 = ${sTotal}席\nこのまま追加しますか？`)) return;
+  }
+  const status = document.getElementById("bAddStatus").value;
+  const rows = targets.map(reg => ({
+    registration: reg,
+    aircraft_type: type,
+    variant: document.getElementById("bAddVariant").value.trim() || null,
+    engine: document.getElementById("bAddEngine").value.trim() || null,
+    msn: null, line_number: null, first_flight: null, ana_registration_date: null,
+    status,
+    seat_count: seatTotal,
+    first_class_seats: sF, business_class_seats: sC,
+    premium_economy_seats: sPY, economy_class_seats: sY,
+    operation_type: document.getElementById("bAddOperation").value || null,
+    retirement_date: null,
+    wifi: document.getElementById("bAddWifi").value === "yes" ? true
+      : document.getElementById("bAddWifi").value === "no" ? false : null,
+    notes: null
+  }));
+  const { error } = await db().from("aircraft").insert(rows);
+  if (error) return showErr("追加に失敗しました：" + error.message);
+  closeBulkAdd();
+  await loadAircraft();
+  alert(`${targets.length}機を追加しました。` + (skipped ? `\n（登録済みの ${skipped}機は除外しました）` : ""));
 }
 
 // ---------------- 一括編集 ----------------
@@ -615,6 +703,10 @@ function buildStatusOptions() {
     '<option value="__keep__">状態：変更しない</option>' + STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
   document.getElementById("bulkWifi").innerHTML =
     '<option value="__keep__">Wi-Fi：変更しない</option><option value="yes">Wi-Fi：あり</option><option value="no">Wi-Fi：なし</option><option value="__null__">Wi-Fi：未設定に戻す</option>';
+  document.getElementById("bAddStatus").innerHTML =
+    STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("bAddOperation").innerHTML =
+    '<option value="">未設定</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
 }
 
 function bindEvents() {
@@ -627,6 +719,11 @@ function bindEvents() {
   document.getElementById("loginBtn").addEventListener("click", openLogin);
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("addBtn").addEventListener("click", () => openEdit(null));
+  document.getElementById("bulkAddBtn").addEventListener("click", openBulkAdd);
+  document.getElementById("bulkAddCancel").addEventListener("click", closeBulkAdd);
+  document.getElementById("bulkAddSave").addEventListener("click", bulkAddSave);
+  ["bAddStart", "bAddCount"].forEach(id =>
+    document.getElementById(id).addEventListener("input", updateBulkAddPreview));
   document.getElementById("loginSubmit").addEventListener("click", login);
   document.getElementById("loginCancel").addEventListener("click", closeLogin);
   document.getElementById("password").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
