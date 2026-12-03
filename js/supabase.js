@@ -9,8 +9,8 @@
 //  anon key は公開して問題ないキーです（アクセス制御は RLS で行います）。
 //  service_role key は秘密鍵です。絶対にここへ書かないでください。
 // ============================================================
-const SUPABASE_URL = "ここにSupabase URL";
-const SUPABASE_ANON_KEY = "ここにanon key";
+const SUPABASE_URL = "https://vsezyginowwffxaisjuu.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzZXp5Z2lub3d3ZmZ4YWlzanV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODg4OTUsImV4cCI6MjExMTg2NDg5NX0.hDE5gznQQu71AhM1QEIQ5oaV-LcZ0V-svBiFvsmm8OY";
 
 // ------------------------------------------------------------
 //  以下は書き換え不要です
