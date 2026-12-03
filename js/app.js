@@ -26,6 +26,41 @@ const SEED_AIRCRAFT = [
   { id: null, registration: "JA745A", aircraft_type: "Boeing 777-200ER", variant: "Boeing 777-281/ER", engine: "PW4074D", msn: "40904", line_number: "1112", first_flight: "", ana_registration_date: "2013/06", status: "運用中", notes: "" }
 ];
 
+// 座席・運用カラムは後から追加されたため、初期データでは未設定（null）にそろえる
+SEED_AIRCRAFT.forEach(a => Object.assign(a, {
+  seat_count: null, first_class_seats: null, business_class_seats: null,
+  premium_economy_seats: null, economy_class_seats: null, operation_type: null
+}));
+
+const OPERATION_TYPES = ["国内線", "国際線", "国内線・国際線", "その他"];
+
+// ---------------- 機齢計算 ----------------
+// 日付は "2006/05" / "2005/3/14" / "1998/6/30" / "2006-05-12" などを許容する
+function parseDateText(s) {
+  if (!s) return null;
+  const m = String(s).trim().match(/^(\d{4})[\/-](\d{1,2})(?:[\/-](\d{1,2}))?/);
+  if (!m) return null;
+  return { y: +m[1], mo: +m[2], d: m[3] ? +m[3] : null };
+}
+function ageInfo(a) {
+  const baseText = a.first_flight || a.ana_registration_date;
+  const p = parseDateText(baseText);
+  if (!p) return null;
+  const now = new Date();
+  let months = (now.getFullYear() - p.y) * 12 + (now.getMonth() + 1 - p.mo);
+  if (p.d && now.getDate() < p.d) months -= 1;
+  if (months < 0) months = 0;
+  const years = Math.floor(months / 12);
+  const rem = months % 12;
+  return {
+    months, years, rem,
+    decimal: (months / 12).toFixed(1),
+    text: `${years}年${rem}か月`,
+    baseLabel: a.first_flight ? "初飛行日" : "ANA登録日"
+  };
+}
+const seatText = v => (v === null || v === undefined || v === "") ? "—" : `${v}席`;
+
 let aircraft = [];
 let session = null;
 let currentId = null; // 編集中・詳細表示中の機体 id（未設定表示時は registration を使う）
@@ -107,27 +142,52 @@ function render() {
   renderStats();
   const q = document.getElementById("search").value.trim().toLowerCase();
   const g = document.getElementById("typeFilter").value;
-  const rows = aircraft.filter(a =>
-    (g === "all" || a.aircraft_type === g) &&
-    [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine]
-      .some(v => String(v ?? "").toLowerCase().includes(q))
-  );
+  const op = document.getElementById("operationFilter").value;
+  const st = document.getElementById("statusFilter").value;
+  const ageF = document.getElementById("ageFilter").value;
+  const seatF = document.getElementById("seatFilter").value;
+  const rows = aircraft.filter(a => {
+    if (g !== "all" && a.aircraft_type !== g) return false;
+    if (op !== "all" && (a.operation_type || "") !== op) return false;
+    if (st !== "all" && a.status !== st) return false;
+    if (ageF !== "all") {
+      const info = ageInfo(a);
+      if (!info) { if (ageF !== "unknown") return false; }
+      else if (ageF === "lt10" && !(info.months < 120)) return false;
+      else if (ageF === "10to20" && !(info.months >= 120 && info.months < 240)) return false;
+      else if (ageF === "ge20" && !(info.months >= 240)) return false;
+      else if (ageF === "unknown") return false;
+    }
+    if (seatF !== "all") {
+      const s = a.seat_count;
+      if (s === null || s === undefined) { if (seatF !== "unknown") return false; }
+      else if (seatF === "lt200" && !(s < 200)) return false;
+      else if (seatF === "200to299" && !(s >= 200 && s < 300)) return false;
+      else if (seatF === "ge300" && !(s >= 300)) return false;
+      else if (seatF === "unknown") return false;
+    }
+    return [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine, a.operation_type]
+      .some(v => String(v ?? "").toLowerCase().includes(q));
+  });
   const tbody = document.getElementById("fleet");
-  document.getElementById("editHead").style.display = isAdmin() ? "table-cell" : "none";
+  document.getElementById("editHead").style.display = isAdmin() ? "" : "none";
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="7" class="empty">該当する機体がありません。</td></tr>';
     return;
   }
-  tbody.innerHTML = rows.map(a => `
+  tbody.innerHTML = rows.map(a => {
+    const info = ageInfo(a);
+    return `
     <tr>
-      <td class="reg" data-action="detail" data-key="${esc(a.id ?? a.registration)}">${esc(a.registration)}</td>
-      <td>${esc(a.aircraft_type)}${a.variant ? `<br><small style="color:#667789">${esc(a.variant)}</small>` : ""}</td>
-      <td>${esc(a.engine || "—")}</td>
-      <td>${esc(a.msn || "—")} / ${esc(a.line_number || "—")}</td>
-      <td>${esc(a.ana_registration_date || "—")}</td>
-      <td><span class="badge">${esc(a.status || "—")}</span></td>
-      ${isAdmin() ? `<td><button class="btn" data-action="edit" data-key="${esc(a.id ?? a.registration)}">編集</button></td>` : ""}
-    </tr>`).join("");
+      <td data-label="機体番号" class="reg" data-action="detail" data-key="${esc(a.id ?? a.registration)}">${esc(a.registration)}</td>
+      <td data-label="機種">${esc(a.aircraft_type)}${a.variant ? `<br><small style="color:#667789">${esc(a.variant)}</small>` : ""}</td>
+      <td data-label="座席数">${seatText(a.seat_count)}</td>
+      <td data-label="運用">${a.operation_type ? `<span class="badge">${esc(a.operation_type)}</span>` : "—"}</td>
+      <td data-label="機齢">${info ? `${esc(info.text)}<br><small style="color:#667789">${esc(info.decimal)}年</small>` : "—"}</td>
+      <td data-label="状態"><span class="badge">${esc(a.status || "—")}</span></td>
+      ${isAdmin() ? `<td data-label="編集"><button class="btn" data-action="edit" data-key="${esc(a.id ?? a.registration)}">編集</button></td>` : ""}
+    </tr>`;
+  }).join("");
 }
 
 function renderStats() {
@@ -143,10 +203,33 @@ function renderStats() {
   set("statRetired", byStatus(["退役"]));
   set("statTypes", new Set(aircraft.map(a => a.aircraft_type).filter(Boolean)).size);
 
+  // 座席数・運用・平均機齢
+  const seatTotal = aircraft.reduce((sum, a) => sum + (Number(a.seat_count) || 0), 0);
+  set("statSeatsTotal", seatTotal ? seatTotal.toLocaleString() + "席" : "—");
+  set("statDomestic", aircraft.filter(a => a.operation_type === "国内線").length);
+  set("statInternational", aircraft.filter(a => a.operation_type === "国際線").length);
+  set("statBoth", aircraft.filter(a => a.operation_type === "国内線・国際線").length);
+  const ages = aircraft.map(ageInfo).filter(Boolean);
+  set("statAvgAge", ages.length ? (ages.reduce((s, i) => s + i.months, 0) / ages.length / 12).toFixed(1) + "年" : "—");
+
   const counts = {};
-  aircraft.forEach(a => { if (a.aircraft_type) counts[a.aircraft_type] = (counts[a.aircraft_type] || 0) + 1; });
+  const ageSums = {};
+  aircraft.forEach(a => {
+    if (!a.aircraft_type) return;
+    counts[a.aircraft_type] = (counts[a.aircraft_type] || 0) + 1;
+    const info = ageInfo(a);
+    if (info) {
+      ageSums[a.aircraft_type] = ageSums[a.aircraft_type] || { sum: 0, n: 0 };
+      ageSums[a.aircraft_type].sum += info.months;
+      ageSums[a.aircraft_type].n += 1;
+    }
+  });
   document.getElementById("typeChips").innerHTML =
-    Object.keys(counts).sort().map(t => `<span class="chip">${esc(t)} <b>${counts[t]}機</b></span>`).join("") ||
+    Object.keys(counts).sort().map(t => {
+      const ag = ageSums[t];
+      const avg = ag ? `・平均機齢 ${(ag.sum / ag.n / 12).toFixed(1)}年` : "";
+      return `<span class="chip">${esc(t)} <b>${counts[t]}機</b>${esc(avg)}</span>`;
+    }).join("") ||
     '<span class="chip">データなし</span>';
 }
 
@@ -167,6 +250,22 @@ async function openDetail(key) {
   document.getElementById("dFirstFlight").textContent = a.first_flight || "—";
   document.getElementById("dAnaDate").textContent = a.ana_registration_date || "—";
   document.getElementById("dStatus").textContent = a.status || "—";
+  const info = ageInfo(a);
+  document.getElementById("dAge").textContent = info ? `${info.text}（${info.decimal}年 / ${info.baseLabel}基準）` : "—";
+  document.getElementById("dSeatTotal").textContent = seatText(a.seat_count);
+  document.getElementById("dSeatF").textContent = seatText(a.first_class_seats);
+  document.getElementById("dSeatC").textContent = seatText(a.business_class_seats);
+  document.getElementById("dSeatPY").textContent = seatText(a.premium_economy_seats);
+  document.getElementById("dSeatY").textContent = seatText(a.economy_class_seats);
+  const seatSum = [a.first_class_seats, a.business_class_seats, a.premium_economy_seats, a.economy_class_seats]
+    .reduce((s, v) => s + (Number(v) || 0), 0);
+  const anySeatClass = [a.first_class_seats, a.business_class_seats, a.premium_economy_seats, a.economy_class_seats]
+    .some(v => v !== null && v !== undefined);
+  document.getElementById("dSeatCheck").textContent =
+    anySeatClass && a.seat_count
+      ? (seatSum === Number(a.seat_count) ? `✓ F+C+PY+Y = ${seatSum}席（総座席数と一致）` : `⚠ F+C+PY+Y = ${seatSum}席（総座席数 ${a.seat_count}席と不一致）`)
+      : "";
+  document.getElementById("dOperation").textContent = a.operation_type || "—";
   document.getElementById("dNote").textContent = a.notes || "—";
   document.getElementById("detailEditBtn").style.display = isAdmin() ? "inline-block" : "none";
   document.getElementById("photoUploadField").style.display = isAdmin() ? "block" : "none";
@@ -235,13 +334,58 @@ function openEdit(key) {
   document.getElementById("fFirstFlight").value = a?.first_flight || "";
   document.getElementById("fAnaDate").value = a?.ana_registration_date || "";
   document.getElementById("fStatus").value = a?.status || "運用中";
+  document.getElementById("fSeatTotal").value = a?.seat_count ?? "";
+  document.getElementById("fSeatF").value = a?.first_class_seats ?? "";
+  document.getElementById("fSeatC").value = a?.business_class_seats ?? "";
+  document.getElementById("fSeatPY").value = a?.premium_economy_seats ?? "";
+  document.getElementById("fSeatY").value = a?.economy_class_seats ?? "";
+  document.getElementById("fOperation").value = a?.operation_type || "";
   document.getElementById("fNote").value = a?.notes || "";
+  updateSeatWarn();
   document.getElementById("editError").style.display = "none";
   document.getElementById("editModal").classList.add("show");
 }
 function closeEdit() { document.getElementById("editModal").classList.remove("show"); }
 
+const numOrNull = id => {
+  const v = document.getElementById(id).value.trim();
+  if (v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+};
+function seatValues() {
+  return {
+    total: numOrNull("fSeatTotal"),
+    f: numOrNull("fSeatF"), c: numOrNull("fSeatC"),
+    py: numOrNull("fSeatPY"), y: numOrNull("fSeatY")
+  };
+}
+function updateSeatWarn() {
+  const { total, f, c, py, y } = seatValues();
+  const warn = document.getElementById("seatWarn");
+  const parts = [f, c, py, y];
+  const anyClass = parts.some(v => v !== null);
+  const sum = parts.reduce((s, v) => s + (v || 0), 0);
+  if (!anyClass && total === null) { warn.style.display = "none"; return; }
+  warn.style.display = "block";
+  if (anyClass && total === null) {
+    warn.style.color = "#07538f";
+    warn.textContent = `F+C+PY+Y = ${sum}席（保存時に総座席数へ自動設定します）`;
+  } else if (anyClass && sum !== total) {
+    warn.style.color = "#b00020";
+    warn.textContent = `⚠ F+C+PY+Y = ${sum}席 で、総座席数 ${total}席と一致しません`;
+  } else {
+    warn.style.color = "#14532d";
+    warn.textContent = `✓ F+C+PY+Y = ${sum}席（総座席数と一致）`;
+  }
+}
+
 async function saveAircraft() {
+  const seats = seatValues();
+  // 総座席数が空でクラス別が入力されていれば、合計を総座席数に自動設定
+  if (seats.total === null && [seats.f, seats.c, seats.py, seats.y].some(v => v !== null)) {
+    seats.total = [seats.f, seats.c, seats.py, seats.y].reduce((s, v) => s + (v || 0), 0);
+  }
   const payload = {
     registration: document.getElementById("fReg").value.trim().toUpperCase(),
     aircraft_type: document.getElementById("fType").value.trim(),
@@ -252,8 +396,20 @@ async function saveAircraft() {
     first_flight: document.getElementById("fFirstFlight").value.trim() || null,
     ana_registration_date: document.getElementById("fAnaDate").value.trim() || null,
     status: document.getElementById("fStatus").value,
+    seat_count: seats.total,
+    first_class_seats: seats.f,
+    business_class_seats: seats.c,
+    premium_economy_seats: seats.py,
+    economy_class_seats: seats.y,
+    operation_type: document.getElementById("fOperation").value || null,
     notes: document.getElementById("fNote").value.trim() || null
   };
+  // 座席の整合性チェック（警告を出して確認する）
+  const classSum = [seats.f, seats.c, seats.py, seats.y].reduce((s, v) => s + (v || 0), 0);
+  const anyClass = [seats.f, seats.c, seats.py, seats.y].some(v => v !== null);
+  if (anyClass && seats.total !== null && classSum !== seats.total) {
+    if (!confirm(`座席数が一致しません。\nF+C+PY+Y = ${classSum}席 / 総座席数 = ${seats.total}席\nこのまま保存しますか？`)) return;
+  }
   const errBox = document.getElementById("editError");
   if (!payload.registration) { errBox.textContent = "機体番号を入力してください。"; errBox.style.display = "block"; return; }
   if (!payload.aircraft_type) { errBox.textContent = "機種を入力してください。"; errBox.style.display = "block"; return; }
@@ -335,11 +491,21 @@ function buildTypeFilter() {
 function buildStatusOptions() {
   document.getElementById("fStatus").innerHTML =
     STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("statusFilter").innerHTML =
+    '<option value="all">状態：すべて</option>' + STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("operationFilter").innerHTML =
+    '<option value="all">運用：すべて</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("fOperation").innerHTML =
+    '<option value="">未設定</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
 }
 
 function bindEvents() {
   document.getElementById("search").addEventListener("input", render);
   document.getElementById("typeFilter").addEventListener("change", render);
+  ["operationFilter", "statusFilter", "ageFilter", "seatFilter"].forEach(id =>
+    document.getElementById(id).addEventListener("change", render));
+  ["fSeatTotal", "fSeatF", "fSeatC", "fSeatPY", "fSeatY"].forEach(id =>
+    document.getElementById(id).addEventListener("input", updateSeatWarn));
   document.getElementById("loginBtn").addEventListener("click", openLogin);
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("addBtn").addEventListener("click", () => openEdit(null));
