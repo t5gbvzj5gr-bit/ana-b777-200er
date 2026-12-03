@@ -29,7 +29,8 @@ const SEED_AIRCRAFT = [
 // 座席・運用カラムは後から追加されたため、初期データでは未設定（null）にそろえる
 SEED_AIRCRAFT.forEach(a => Object.assign(a, {
   seat_count: null, first_class_seats: null, business_class_seats: null,
-  premium_economy_seats: null, economy_class_seats: null, operation_type: null
+  premium_economy_seats: null, economy_class_seats: null, operation_type: null,
+  retirement_date: null
 }));
 
 const OPERATION_TYPES = ["国内線", "国際線", "国内線・国際線", "その他"];
@@ -210,8 +211,28 @@ async function bulkApply() {
   const st = document.getElementById("bulkStatus").value;
   const patch = {};
   if (op !== "__keep__") patch.operation_type = op === "__null__" ? null : op;
-  if (st !== "__keep__") patch.status = st;
-  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態）を選んでください。"); return; }
+  if (st !== "__keep__") {
+    patch.status = st;
+    patch.retirement_date = st === "退役"
+      ? (document.getElementById("bulkRetireDate").value.trim() || null) : null;
+  }
+  // 座席数（入力した項目だけ変更。総数が空でクラス別があれば合計を総数に設定）
+  const bTotal = numOrNull("bulkSeatTotal");
+  const bF = numOrNull("bulkSeatF"), bC = numOrNull("bulkSeatC"),
+        bPY = numOrNull("bulkSeatPY"), bY = numOrNull("bulkSeatY");
+  const bClasses = [bF, bC, bPY, bY];
+  const bAnyClass = bClasses.some(v => v !== null);
+  if (bF !== null) patch.first_class_seats = bF;
+  if (bC !== null) patch.business_class_seats = bC;
+  if (bPY !== null) patch.premium_economy_seats = bPY;
+  if (bY !== null) patch.economy_class_seats = bY;
+  const bSum = bClasses.reduce((s, v) => s + (v || 0), 0);
+  if (bTotal !== null) patch.seat_count = bTotal;
+  else if (bAnyClass) patch.seat_count = bSum;
+  if (bTotal !== null && bAnyClass && bSum !== bTotal) {
+    if (!confirm(`座席数が一致しません。\nF+C+PY+Y = ${bSum}席 / 総座席数 = ${bTotal}席\nこのまま適用しますか？`)) return;
+  }
+  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態・座席数）を選ぶか入力してください。"); return; }
   const ids = [...selectedIds];
   if (!confirm(`選択した ${ids.length} 件に変更を適用します。よろしいですか？`)) return;
   const { error } = await db().from("aircraft").update(patch).in("id", ids);
@@ -280,6 +301,7 @@ async function openDetail(key) {
   document.getElementById("dFirstFlight").textContent = a.first_flight || "—";
   document.getElementById("dAnaDate").textContent = a.ana_registration_date || "—";
   document.getElementById("dStatus").textContent = a.status || "—";
+  document.getElementById("dRetire").textContent = a.retirement_date || "—";
   const info = ageInfo(a);
   document.getElementById("dAge").textContent = info ? `${info.text}（${info.decimal}年 / ${info.baseLabel}基準）` : "—";
   document.getElementById("dSeatTotal").textContent = seatText(a.seat_count);
@@ -364,6 +386,8 @@ function openEdit(key) {
   document.getElementById("fFirstFlight").value = a?.first_flight || "";
   document.getElementById("fAnaDate").value = a?.ana_registration_date || "";
   document.getElementById("fStatus").value = a?.status || "運用中";
+  document.getElementById("fRetireDate").value = a?.retirement_date || "";
+  toggleRetireField();
   document.getElementById("fSeatTotal").value = a?.seat_count ?? "";
   document.getElementById("fSeatF").value = a?.first_class_seats ?? "";
   document.getElementById("fSeatC").value = a?.business_class_seats ?? "";
@@ -376,6 +400,15 @@ function openEdit(key) {
   document.getElementById("editModal").classList.add("show");
 }
 function closeEdit() { document.getElementById("editModal").classList.remove("show"); }
+
+function toggleRetireField() {
+  document.getElementById("retireField").style.display =
+    document.getElementById("fStatus").value === "退役" ? "" : "none";
+}
+function toggleBulkRetireField() {
+  document.getElementById("bulkRetireField").style.display =
+    document.getElementById("bulkStatus").value === "退役" ? "" : "none";
+}
 
 const numOrNull = id => {
   const v = document.getElementById(id).value.trim();
@@ -432,6 +465,8 @@ async function saveAircraft() {
     premium_economy_seats: seats.py,
     economy_class_seats: seats.y,
     operation_type: document.getElementById("fOperation").value || null,
+    retirement_date: document.getElementById("fStatus").value === "退役"
+      ? (document.getElementById("fRetireDate").value.trim() || null) : null,
     notes: document.getElementById("fNote").value.trim() || null
   };
   // 座席の整合性チェック（警告を出して確認する）
@@ -576,6 +611,8 @@ function bindEvents() {
     updateBulkbar();
   });
   document.getElementById("bulkApply").addEventListener("click", bulkApply);
+  document.getElementById("fStatus").addEventListener("change", toggleRetireField);
+  document.getElementById("bulkStatus").addEventListener("change", toggleBulkRetireField);
   document.getElementById("bulkClear").addEventListener("click", () => {
     selectedIds.clear();
     render();
