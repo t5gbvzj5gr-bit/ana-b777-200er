@@ -30,7 +30,7 @@ const SEED_AIRCRAFT = [
 SEED_AIRCRAFT.forEach(a => Object.assign(a, {
   seat_count: null, first_class_seats: null, business_class_seats: null,
   premium_economy_seats: null, economy_class_seats: null, operation_type: null,
-  retirement_date: null
+  retirement_date: null, wifi: null
 }));
 
 const OPERATION_TYPES = ["国内線", "国際線", "国内線・国際線", "その他"];
@@ -112,7 +112,7 @@ async function init() {
 
 // ---------------- データ取得 ----------------
 async function loadAircraft() {
-  document.getElementById("fleet").innerHTML = '<tr><td colspan="8" class="loading">Supabaseから読み込み中…</td></tr>';
+  document.getElementById("fleet").innerHTML = '<div class="loading">Supabaseから読み込み中…</div>';
   const { data, error } = await db()
     .from("aircraft")
     .select("*")
@@ -171,29 +171,63 @@ function render() {
     return [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine, a.operation_type]
       .some(v => String(v ?? "").toLowerCase().includes(q));
   });
-  const tbody = document.getElementById("fleet");
-  document.getElementById("editHead").style.display = isAdmin() ? "" : "none";
-  document.getElementById("checkHead").style.display = isAdmin() ? "" : "none";
+  const list = document.getElementById("fleet");
+  document.getElementById("selectAllBar").style.display = isAdmin() ? "" : "none";
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty">該当する機体がありません。</td></tr>';
+    list.innerHTML = '<div class="empty">該当する機体がありません。</div>';
     updateBulkbar();
     return;
   }
-  tbody.innerHTML = rows.map(a => {
+  list.innerHTML = rows.map(a => {
     const info = ageInfo(a);
+    const key = esc(a.id ?? a.registration);
+    const opPill = a.operation_type ? `<span class="op-pill ${opClass(a.operation_type)}">${esc(opShort(a.operation_type))}</span>` : "";
+    const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill st">${esc(a.status)}</span>` : "";
+    const wifi = a.wifi === true ? '<span class="fr-wifi">Wi-Fi ○</span>' : a.wifi === false ? '<span class="fr-wifi">Wi-Fi ×</span>' : "";
+    const seats = seatCompact(a);
     return `
-    <tr>
-      ${isAdmin() ? `<td data-label="選択"><input type="checkbox" class="row-check" data-id="${esc(a.id || "")}" ${a.id && selectedIds.has(a.id) ? "checked" : ""} ${a.id ? "" : "disabled"}></td>` : ""}
-      <td data-label="機体番号" class="reg" data-action="detail" data-key="${esc(a.id ?? a.registration)}">${esc(a.registration)}</td>
-      <td data-label="機種"><span class="type-name">${esc(a.aircraft_type)}</span>${a.variant ? `<br><small style="color:#667789;font-size:11px">${esc(a.variant)}</small>` : ""}</td>
-      <td data-label="座席数">${seatText(a.seat_count)}</td>
-      <td data-label="運用">${a.operation_type ? `<span class="badge">${esc(a.operation_type)}</span>` : "—"}</td>
-      <td data-label="機齢">${info ? `${esc(info.text)}<br><small style="color:#667789">${esc(info.decimal)}年</small>` : "—"}</td>
-      <td data-label="状態"><span class="badge">${esc(a.status || "—")}</span></td>
-      ${isAdmin() ? `<td data-label="編集"><button class="btn" data-action="edit" data-key="${esc(a.id ?? a.registration)}">編集</button></td>` : ""}
-    </tr>`;
+    <div class="fleet-row" data-action="detail" data-key="${key}">
+      <div class="fr-line1">
+        ${isAdmin() ? `<input type="checkbox" class="row-check" data-id="${esc(a.id || "")}" ${a.id && selectedIds.has(a.id) ? "checked" : ""} ${a.id ? "" : "disabled"}>` : ""}
+        <span class="fr-reg">${esc(a.registration)}</span>
+        <span class="fr-type">${esc(shortType(a))}</span>
+        <span class="fr-right">${wifi}${opPill}${statusPill}
+        ${isAdmin() ? `<button class="btn fr-edit" data-action="edit" data-key="${key}">編集</button>` : ""}</span>
+      </div>
+      <div class="fr-line2">
+        <span>製番 ${esc(a.msn || "—")}</span>
+        <span>登録 ${esc(a.ana_registration_date || "—")}</span>
+        ${info ? `<span>機齢 ${esc(info.text)}</span>` : ""}
+        ${a.status === "退役" && a.retirement_date ? `<span>退役 ${esc(a.retirement_date)}</span>` : ""}
+        ${seats ? `<span class="fr-seats">${esc(seats)}</span>` : ""}
+      </div>
+    </div>`;
   }).join("");
   updateBulkbar();
+}
+
+// 型式を短く表示（例: Boeing 777-281/ER → B777-281 ER）
+function shortType(a) {
+  const s = String(a.variant || a.aircraft_type || "—");
+  return s.replace(/^Boeing\s+/, "B").replace(/^Airbus\s+/, "A").replace(/\//g, " ");
+}
+function opShort(op) {
+  return { "国内線": "国内", "国際線": "国際", "国内線・国際線": "国内・国際", "その他": "その他" }[op] || op;
+}
+function opClass(op) {
+  return { "国内線": "dom", "国際線": "intl", "国内線・国際線": "both", "その他": "other" }[op] || "other";
+}
+// 座席構成をコンパクトに（例: P28,Y364 (392)）
+function seatCompact(a) {
+  const parts = [];
+  const add = (label, v) => { if (v !== null && v !== undefined && Number(v) > 0) parts.push(label + v); };
+  add("F", a.first_class_seats); add("C", a.business_class_seats);
+  add("P", a.premium_economy_seats); add("Y", a.economy_class_seats);
+  const total = a.seat_count ?? (parts.length ? [a.first_class_seats, a.business_class_seats, a.premium_economy_seats, a.economy_class_seats].reduce((s, v) => s + (Number(v) || 0), 0) : null);
+  if (parts.length && total) return `${parts.join(",")} (${total})`;
+  if (parts.length) return parts.join(",");
+  if (total) return `${total}席`;
+  return "";
 }
 
 // ---------------- 一括編集 ----------------
@@ -211,6 +245,8 @@ async function bulkApply() {
   const st = document.getElementById("bulkStatus").value;
   const patch = {};
   if (op !== "__keep__") patch.operation_type = op === "__null__" ? null : op;
+  const bw = document.getElementById("bulkWifi").value;
+  if (bw !== "__keep__") patch.wifi = bw === "yes" ? true : bw === "no" ? false : null;
   if (st !== "__keep__") {
     patch.status = st;
     patch.retirement_date = st === "退役"
@@ -232,7 +268,7 @@ async function bulkApply() {
   if (bTotal !== null && bAnyClass && bSum !== bTotal) {
     if (!confirm(`座席数が一致しません。\nF+C+PY+Y = ${bSum}席 / 総座席数 = ${bTotal}席\nこのまま適用しますか？`)) return;
   }
-  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態・座席数）を選ぶか入力してください。"); return; }
+  if (!Object.keys(patch).length) { alert("変更する項目（運用区分・状態・Wi-Fi・座席数）を選ぶか入力してください。"); return; }
   const ids = [...selectedIds];
   if (!confirm(`選択した ${ids.length} 件に変更を適用します。よろしいですか？`)) return;
   const { error } = await db().from("aircraft").update(patch).in("id", ids);
@@ -302,6 +338,8 @@ async function openDetail(key) {
   document.getElementById("dAnaDate").textContent = a.ana_registration_date || "—";
   document.getElementById("dStatus").textContent = a.status || "—";
   document.getElementById("dRetire").textContent = a.retirement_date || "—";
+  document.getElementById("dWifi").textContent = a.wifi === true ? "あり" : a.wifi === false ? "なし" : "—";
+  document.getElementById("dOperation").textContent = a.operation_type || "—";
   const info = ageInfo(a);
   document.getElementById("dAge").textContent = info ? `${info.text}（${info.decimal}年 / ${info.baseLabel}基準）` : "—";
   document.getElementById("dSeatTotal").textContent = seatText(a.seat_count);
@@ -394,6 +432,7 @@ function openEdit(key) {
   document.getElementById("fSeatPY").value = a?.premium_economy_seats ?? "";
   document.getElementById("fSeatY").value = a?.economy_class_seats ?? "";
   document.getElementById("fOperation").value = a?.operation_type || "";
+  document.getElementById("fWifi").value = a?.wifi === true ? "yes" : a?.wifi === false ? "no" : "";
   document.getElementById("fNote").value = a?.notes || "";
   updateSeatWarn();
   document.getElementById("editError").style.display = "none";
@@ -467,6 +506,8 @@ async function saveAircraft() {
     operation_type: document.getElementById("fOperation").value || null,
     retirement_date: document.getElementById("fStatus").value === "退役"
       ? (document.getElementById("fRetireDate").value.trim() || null) : null,
+    wifi: document.getElementById("fWifi").value === "yes" ? true
+      : document.getElementById("fWifi").value === "no" ? false : null,
     notes: document.getElementById("fNote").value.trim() || null
   };
   // 座席の整合性チェック（警告を出して確認する）
@@ -568,6 +609,8 @@ function buildStatusOptions() {
     '<option value="__null__">運用区分：未設定に戻す</option>';
   document.getElementById("bulkStatus").innerHTML =
     '<option value="__keep__">状態：変更しない</option>' + STATUSES.map(s => `<option>${esc(s)}</option>`).join("");
+  document.getElementById("bulkWifi").innerHTML =
+    '<option value="__keep__">Wi-Fi：変更しない</option><option value="yes">Wi-Fi：あり</option><option value="no">Wi-Fi：なし</option><option value="__null__">Wi-Fi：未設定に戻す</option>';
 }
 
 function bindEvents() {
@@ -619,6 +662,7 @@ function bindEvents() {
   });
 
   document.body.addEventListener("click", e => {
+    if (e.target.classList && e.target.classList.contains("row-check")) return;
     const el = e.target.closest("[data-action]");
     if (!el) return;
     const action = el.dataset.action;
