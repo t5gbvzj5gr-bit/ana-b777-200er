@@ -6,7 +6,7 @@
 // ============================================================
 
 const AIRCRAFT_TYPES = [
-  "Airbus A320neo", "Airbus A321", "Airbus A321neo", "Airbus A380",
+  "A320-200N", "A321-200", "A321-200N", "Airbus A380",
   "Boeing 737-800", "Boeing 737 MAX 8", "Boeing 767-300ER",
   "Boeing 777-200", "Boeing 777-200ER", "Boeing 777-300", "Boeing 777-300ER",
   "Boeing 787-8", "Boeing 787-9", "Boeing 787-10", "DHC8-400"
@@ -282,7 +282,11 @@ function renderStats() {
   const byStatus = names => aircraft.filter(a => names.includes(a.status)).length;
   const set = (id, v) => { document.getElementById(id).textContent = v; };
   set("statTotal", aircraft.length);
-  set("statAirbus", byMaker("Airbus"));
+  // A320-200N / A321-200 など型式表記のAirbus機も数える
+  set("statAirbus", aircraft.filter(a => {
+    const t = String(a.aircraft_type || "");
+    return t.startsWith("Airbus") || /^A3\d\d/.test(t);
+  }).length);
   set("statBoeing", byMaker("Boeing"));
   set("statDhc", byMaker("DHC8"));
   set("statActive", byStatus(["運航中", "運用中"]));
