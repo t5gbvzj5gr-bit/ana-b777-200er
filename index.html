@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANA Aircraft Fleet Database</title>
-<link rel="stylesheet" href="css/style.css?v=20261203-10">
+<link rel="stylesheet" href="css/style.css?v=20261203-11">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js?v=20261203-10"></script>
+<script src="js/supabase.js?v=20261203-11"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -52,6 +52,7 @@
 <select id="bulkOperation"></select>
 <select id="bulkStatus"></select>
 <select id="bulkWifi"></select>
+<input id="bulkLivery" type="text" placeholder="特別塗装（入力時のみ適用）" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px">
 <button class="btn primary" id="bulkApply">一括適用</button>
 <button class="btn" id="bulkClear">選択を解除</button>
 </div>
@@ -87,6 +88,7 @@
 <option value="ge300">300席以上</option>
 <option value="unknown">未登録</option>
 </select>
+<select id="liveryFilter"></select>
 </div>
 
 <div id="selectAllBar" style="display:none;margin:0 0 8px;font-size:13px;color:#44586c">
@@ -128,6 +130,7 @@
 <div class="grid">
 <div class="item"><small>国内線 / 国際線</small><strong id="dOperation"></strong></div>
 <div class="item"><small>Wi-Fi</small><strong id="dWifi"></strong></div>
+<div class="item"><small>特別塗装</small><strong id="dLivery"></strong></div>
 <div class="item"><small>備考</small><strong id="dNote"></strong></div>
 </div>
 
@@ -163,6 +166,7 @@
 <div class="field"><label>状態</label><select id="bAddStatus"></select></div>
 <div class="field"><label>国内線 / 国際線</label><select id="bAddOperation"></select></div>
 <div class="field"><label>Wi-Fi</label><select id="bAddWifi"><option value="">未設定</option><option value="yes">あり</option><option value="no">なし</option></select></div>
+<div class="field"><label>特別塗装</label><input id="bAddLivery" placeholder="例: FLYING HONU（通常塗装なら空欄）"></div>
 <div class="field"><label>総座席数</label><input id="bAddSeatTotal" type="number" min="0" step="1" placeholder="空欄でも可"></div>
 <div class="field"><label>First Class (F)</label><input id="bAddSeatF" type="number" min="0" step="1"></div>
 <div class="field"><label>Business Class (C)</label><input id="bAddSeatC" type="number" min="0" step="1"></div>
@@ -189,6 +193,8 @@
 <div class="field" id="retireField" style="display:none"><label>退役日</label><input id="fRetireDate" type="text" placeholder="例: 2024/03/31"></div>
 <div class="field"><label>国内線 / 国際線</label><select id="fOperation"></select></div>
 <div class="field"><label>Wi-Fi</label><select id="fWifi"><option value="">未設定</option><option value="yes">あり</option><option value="no">なし</option></select></div>
+<div class="field"><label>特別塗装</label><input id="fLivery" list="liveryOptions" placeholder="例: FLYING HONU（通常塗装なら空欄）">
+<datalist id="liveryOptions"></datalist></div>
 <div class="field"><label>総座席数</label><input id="fSeatTotal" type="number" min="0" step="1" placeholder="例: 212（空欄でも可）"></div>
 <div class="field"><label>First Class (F)</label><input id="fSeatF" type="number" min="0" step="1" placeholder="例: 8"></div>
 <div class="field"><label>Business Class (C)</label><input id="fSeatC" type="number" min="0" step="1" placeholder="例: 56"></div>
@@ -203,6 +209,6 @@
 <!-- 写真拡大 -->
 <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="機体写真の拡大表示"></div>
 
-<script src="js/app.js?v=20261203-10"></script>
+<script src="js/app.js?v=20261203-11"></script>
 </body>
 </html>
