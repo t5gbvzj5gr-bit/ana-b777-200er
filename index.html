@@ -4,24 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANA Aircraft Fleet Database</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#17212b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
-header{background:linear-gradient(135deg,#06172c,#07538f);color:#fff;padding:30px 20px}
-.wrap{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px}
-h1{margin:5px 0;font-size:30px}.sub{opacity:.9}.btn{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}
-.admin{background:#fff;color:#07538f}.logout{background:#16334f;color:#fff}
-main{max-width:1120px;margin:24px auto;padding:0 20px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:18px}.card b{font-size:24px;color:#07538f}.card span{display:block;color:#667789;font-size:12px;margin-top:4px}
-.toolbar{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}input,select{border:1px solid #dbe3ec;border-radius:9px;padding:11px;font-size:14px;background:#fff}input{flex:1;min-width:220px}
-.panel{background:#fff;border:1px solid #dbe3ec;border-radius:15px;overflow:hidden}table{width:100%;border-collapse:collapse}th,td{padding:13px;border-bottom:1px solid #e5ebf1;text-align:left;font-size:13px}th{background:#f7f9fc;font-size:11px;color:#627386}tr:last-child td{border:0}.reg{font-weight:800;color:#07538f;cursor:pointer}.reg:hover{text-decoration:underline}.badge{background:#e8f4ff;color:#07538f;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700}
-.adminbar{display:none;background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:16px;margin:18px 0}.adminbar.show{display:block}.adminbar h3{margin:0 0 10px}.adminbar small{color:#667789}
-.modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:20px;z-index:10}.modal.show{display:flex}.box{background:#fff;border-radius:16px;padding:24px;width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 15px 50px #0004}
-.detail-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.photo{min-height:280px;border-radius:14px;background:linear-gradient(135deg,#dfeaf3,#eef4f8);display:flex;align-items:center;justify-content:center;overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover;min-height:280px}.photo-placeholder{text-align:center;color:#667789;padding:30px}.photo-placeholder b{display:block;font-size:46px;color:#07538f;margin-bottom:8px}
-.detail-title{font-size:30px;color:#07538f;margin:0 0 6px}.detail-sub{color:#667789;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.item{border:1px solid #dbe3ec;border-radius:10px;padding:12px;background:#fafcff}.item small{display:block;color:#718092;font-size:11px;margin-bottom:4px}.item strong{font-size:14px}.photo-link{display:inline-block;margin-top:14px;text-decoration:none;color:#07538f;font-weight:700}
-.field{margin:12px 0}.field label{display:block;font-size:12px;color:#667789;margin-bottom:5px}.field input,.field select{width:100%}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.primary{background:#07538f;color:#fff}.danger{background:#ffe8e8;color:#a50000}
-.note{color:#667789;font-size:11px;line-height:1.7;margin-top:16px}footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-size:11px}
-@media(max-width:700px){.stats{grid-template-columns:1fr}.detail-hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}table{min-width:900px}.panel{overflow:auto}.top{align-items:flex-start;flex-direction:column}}
-</style>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -31,181 +16,97 @@ main{max-width:1120px;margin:24px auto;padding:0 20px}
 </div></header>
 
 <main>
+<div id="banner" style="display:none"></div>
+
 <div class="stats">
-<div class="card"><b id="count">0</b><span>掲載機体数</span></div>
-<div class="card"><b id="typeCount">0</b><span>掲載機種数</span></div>
-<div class="card"><b>ANA</b><span>運航会社</span></div>
+<div class="card"><b id="statTotal">0</b><span>総機体数</span></div>
+<div class="card"><b id="statAirbus">0</b><span>Airbus</span></div>
+<div class="card"><b id="statBoeing">0</b><span>Boeing</span></div>
+<div class="card"><b id="statDhc">0</b><span>DHC8</span></div>
+<div class="card"><b id="statActive">0</b><span>運航中</span></div>
+<div class="card"><b id="statMaintenance">0</b><span>整備中</span></div>
+<div class="card"><b id="statRetired">0</b><span>退役</span></div>
+<div class="card"><b id="statTypes">0</b><span>掲載機種数</span></div>
 </div>
 
-<div class="adminbar id="adminbar">
+<div class="card type-stats">
+<h3>機種ごとの保有数</h3>
+<div class="chips" id="typeChips"></div>
+</div>
+
+<div class="adminbar" id="adminbar">
 <h3>🔧 管理者モード</h3>
-<small>機体情報を編集できます。変更内容はこのブラウザに保存されます。</small><br><br>
-<button class="btn primary" onclick="openEdit(-1)">＋ 機体を追加</button>
+<small><span id="adminEmail"></span> でログイン中です。変更内容は Supabase Database に保存されます。</small><br><br>
+<button class="btn primary" id="addBtn">＋ 機体を追加</button>
 </div>
 
 <div class="toolbar">
-<input id="search" type="search" placeholder="機体番号・製造番号・Line No.・機種で検索">
-<select id="typeFilter">
-<option value="all">すべて表示</option>
-<option>Airbus A320neo</option>
-<option>Airbus A321</option>
-<option>Airbus A321neo</option>
-<option>Airbus A380</option>
-<option>Boeing 737-800</option>
-<option>Boeing 737 MAX 8</option>
-<option>Boeing 767-300ER</option>
-<option>Boeing 777-200</option>
-<option>Boeing 777-200ER</option>
-<option>Boeing 777-300</option>
-<option>Boeing 777-300ER</option>
-<option>Boeing 787-8</option>
-<option>Boeing 787-9</option>
-<option>Boeing 787-10</option>
-<option>DHC8-400</option>
-</select>
+<input id="search" type="search" placeholder="機体番号・MSN・機種・型式・状態で検索">
+<select id="typeFilter"></select>
 </div>
 
 <div class="panel"><table><thead><tr>
-<th>機体番号</th><th>機種</th><th>搭載エンジン</th><th>製造番号 / Line No.</th><th>状態</th><th id="editHead" style="display:none">編集</th>
+<th>機体番号</th><th>機種 / 型式</th><th>搭載エンジン</th><th>製造番号 / Line No.</th><th>ANA登録日</th><th>状態</th><th id="editHead" style="display:none">編集</th>
 </tr></thead><tbody id="fleet"></tbody></table></div>
 
-<p class="note">写真は機体番号ごとの航空フォトページへ移動できます。写真の著作権は各撮影者・掲載サイトに帰属します。エンジン情報は公開されている機体リストを参照しています。</p>
+<p class="note">データは Supabase Database に保存されています。写真は Supabase Storage（aircraft-photos）に保存され、機体詳細から閲覧できます。写真の著作権は各撮影者に帰属します。</p>
 </main>
-<footer>ANA Aircraft Fleet Database / Admin Demo</footer>
+<footer>ANA Aircraft Fleet Database / Supabase Edition</footer>
 
 <!-- 詳細 -->
 <div class="modal" id="detailModal"><div class="box">
-<div class="detail-hero">
-<div class="photo" id="detailPhoto"></div>
-<div>
 <h2 class="detail-title" id="dReg"></h2><div class="detail-sub" id="dType"></div>
 <div class="grid">
 <div class="item"><small>搭載エンジン</small><strong id="dEngine"></strong></div>
 <div class="item"><small>製造番号 (MSN)</small><strong id="dMsn"></strong></div>
 <div class="item"><small>Line No.</small><strong id="dLine"></strong></div>
-<div class="item"><small>登録年月</small><strong id="dDate"></strong></div>
+<div class="item"><small>初飛行日</small><strong id="dFirstFlight"></strong></div>
+<div class="item"><small>ANA登録日</small><strong id="dAnaDate"></strong></div>
 <div class="item"><small>状態</small><strong id="dStatus"></strong></div>
-<div class="item"><small>備考</small><strong id="dNote"></strong></div>
+<div class="item" style="grid-column:1/-1"><small>備考</small><strong id="dNote"></strong></div>
 </div>
-<a class="photo-link" id="photoLink" target="_blank" rel="noopener">📷 この機体の写真を見る</a>
+
+<h3 style="margin:22px 0 10px;font-size:15px">📷 写真ギャラリー</h3>
+<div class="gallery" id="gallery"></div>
+<div class="field" id="photoUploadField" style="display:none">
+<label>写真をアップロード（管理者のみ）</label>
+<input id="photoInput" type="file" accept="image/*">
 </div>
-</div>
-<div class="actions"><button class="btn" onclick="closeDetail()">閉じる</button></div>
+
+<div class="actions"><button class="btn primary" id="detailEditBtn" style="display:none">この機体を編集</button><button class="btn" id="detailClose">閉じる</button></div>
 </div></div>
 
-<!-- ログイン -->
-<div class="modal" id="loginModal"><div class="box" style="max-width:480px">
-<h2>🔐 管理者ログイン</h2><p style="font-size:13px;color:#667789">管理者パスワードを入力してください。</p>
+<!-- ログイン（Supabase Auth） -->
+<div class="modal" id="loginModal"><div class="box narrow">
+<h2>🔐 管理者ログイン</h2><p style="font-size:13px;color:#667789">Supabase Auth に登録した管理者のメールアドレスとパスワードでログインしてください。</p>
+<div class="field"><label>メールアドレス</label><input id="email" type="email" autocomplete="username"></div>
 <div class="field"><label>パスワード</label><input id="password" type="password" autocomplete="current-password"></div>
-<div id="loginError" style="color:#b00020;font-size:12px;display:none">パスワードが違います。</div>
-<div class="actions"><button class="btn" onclick="closeLogin()">キャンセル</button><button class="btn primary" onclick="login()">ログイン</button></div>
+<div class="form-error" id="loginError"></div>
+<div class="actions"><button class="btn" id="loginCancel">キャンセル</button><button class="btn primary" id="loginSubmit">ログイン</button></div>
 </div></div>
 
 <!-- 編集 -->
-<div class="modal" id="editModal"><div class="box" style="max-width:600px">
+<div class="modal" id="editModal"><div class="box mid">
 <h2 id="editTitle">機体を編集</h2>
-<div class="field"><label>機体番号</label><input id="fReg"></div>
+<div class="field"><label>機体番号</label><input id="fReg" placeholder="例: JA715A"></div>
 <div class="field"><label>機種</label>
 <input id="fType" list="aircraftTypes" placeholder="機種を選択・入力">
-<datalist id="aircraftTypes">
-<option>Airbus A320neo</option><option>Airbus A321</option><option>Airbus A321neo</option>
-<option>Airbus A380</option><option>Boeing 737-800</option><option>Boeing 737 MAX 8</option>
-<option>Boeing 767-300ER</option><option>Boeing 777-200</option><option>Boeing 777-200ER</option>
-<option>Boeing 777-300</option><option>Boeing 777-300ER</option><option>Boeing 787-8</option>
-<option>Boeing 787-9</option><option>Boeing 787-10</option><option>DHC8-400</option>
-</datalist></div>
-<div class="field"><label>搭載エンジン</label><input id="fEngine" placeholder="例: PW4090"></div>
-<div class="field"><label>製造番号 (MSN)</label><input id="fMsn"></div>
+<datalist id="aircraftTypes"></datalist></div>
+<div class="field"><label>型式</label><input id="fVariant" placeholder="例: Boeing 777-281/ER"></div>
+<div class="field"><label>エンジン</label><input id="fEngine" placeholder="例: PW4090"></div>
+<div class="field"><label>MSN</label><input id="fMsn"></div>
 <div class="field"><label>Line No.</label><input id="fLine"></div>
-<div class="field"><label>登録年月</label><input id="fDate" placeholder="例: 2006/05"></div>
-<div class="field"><label>状態</label><select id="fStatus"><option>運用中</option><option>整備中</option><option>退役</option><option>保管</option><option>その他</option></select></div>
-<div class="field"><label>備考</label><input id="fNote" placeholder="特別塗装・過去の塗装など"></div>
-<div class="field"><label>写真URL（任意）</label><input id="fPhoto" placeholder="画像URLを指定すると詳細画面に表示"></div>
-<div class="actions"><button class="btn danger" id="deleteBtn" onclick="removeAircraft()">削除</button><button class="btn" onclick="closeEdit()">キャンセル</button><button class="btn primary" onclick="saveAircraft()">保存</button></div>
+<div class="field"><label>初飛行日</label><input id="fFirstFlight" placeholder="例: 2006/05"></div>
+<div class="field"><label>ANA登録日</label><input id="fAnaDate" placeholder="例: 2006/05"></div>
+<div class="field"><label>状態</label><select id="fStatus"></select></div>
+<div class="field"><label>備考</label><textarea id="fNote" rows="3" placeholder="特別塗装・過去の塗装など"></textarea></div>
+<div class="form-error" id="editError"></div>
+<div class="actions"><button class="btn danger" id="deleteBtn">削除</button><button class="btn" id="editCancel">キャンセル</button><button class="btn primary" id="saveBtn">保存</button></div>
 </div></div>
 
-<script>
-const initial=[
-{reg:"JA715A",type:"Boeing 777-200ER",engine:"PW4090",msn:"32646",line:"563",date:"2006/05",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA716A",type:"Boeing 777-200ER",engine:"PW4090",msn:"33414",line:"574",date:"2006/06",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA717A",type:"Boeing 777-200ER",engine:"PW4090",msn:"33415",line:"580",date:"2006/08",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA741A",type:"Boeing 777-200ER",engine:"PW4074D",msn:"40900",line:"1005",date:"2012/04",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA742A",type:"Boeing 777-200ER",engine:"PW4074D",msn:"40901",line:"1016",date:"2012/05",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA743A",type:"Boeing 777-200ER",engine:"PW4074D",msn:"40902",line:"1090",date:"2013/03",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA744A",type:"Boeing 777-200ER",engine:"PW4074D",msn:"40903",line:"1102",date:"2013/05",status:"運用中",group:"777-200ER",note:"",photo:""},
-{reg:"JA745A",type:"Boeing 777-200ER",engine:"PW4074D",msn:"40904",line:"1112",date:"2013/06",status:"運用中",group:"777-200ER",note:"",photo:""}
-];
+<!-- 写真拡大 -->
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="機体写真の拡大表示"></div>
 
-let aircraft=JSON.parse(localStorage.getItem("ana777fleet")||"null")||initial;
-let logged=false,current=-1;
-const ADMIN_PASSWORD="ANA777"; // デモ用。公開サイトではサーバー側認証推奨。
-
-function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
-function render(){
- const q=document.getElementById("search").value.toLowerCase(),g=document.getElementById("typeFilter").value;
- const rows=aircraft.filter(a=>(g==="all"||a.type===g)&&[a.reg,a.msn,a.line,a.type,a.engine].some(v=>String(v).toLowerCase().includes(q)));
- document.getElementById("count").textContent=aircraft.length; document.getElementById("typeCount").textContent=new Set(aircraft.map(a=>a.type)).size;
- document.getElementById("fleet").innerHTML=rows.map(a=>{
-  const i=aircraft.indexOf(a);
-  return `<tr>
-   <td class="reg" onclick="openDetail(${i})">${esc(a.reg)}</td>
-   <td>${esc(a.type)}</td><td>${esc(a.engine)}</td>
-   <td>${esc(a.msn)} / ${esc(a.line)}</td>
-   <td><span class="badge">${esc(a.status)}</span></td>
-   ${logged?`<td><button class="btn" onclick="openEdit(${i})">編集</button></td>`:""}
-  </tr>`;
- }).join("");
- document.getElementById("editHead").style.display=logged?"table-cell":"none";
-}
-function openDetail(i){
- const a=aircraft[i];
- document.getElementById("dReg").textContent=a.reg;
- document.getElementById("dType").textContent=a.type;
- document.getElementById("dEngine").textContent=a.engine||"—";
- document.getElementById("dMsn").textContent=a.msn||"—";
- document.getElementById("dLine").textContent=a.line||"—";
- document.getElementById("dDate").textContent=a.date||"—";
- document.getElementById("dStatus").textContent=a.status||"—";
- document.getElementById("dNote").textContent=a.note||"—";
- const p=document.getElementById("detailPhoto");
- p.innerHTML=a.photo && a.photo.match(/\.(jpg|jpeg|png|webp)(\?.*)?$/i)
-  ? `<img src="${esc(a.photo)}" alt="${esc(a.reg)}">`
-  : `<div class="photo-placeholder"><b>✈</b><div>${esc(a.reg)}<br>航空フォト</div></div>`;
- const link=document.getElementById("photoLink");
- link.href=a.photo||`https://www.google.com/search?q=${encodeURIComponent(a.reg+" ANA Boeing 777-200 photo")}`;
- document.getElementById("detailModal").classList.add("show");
-}
-function closeDetail(){document.getElementById("detailModal").classList.remove("show")}
-function openLogin(){document.getElementById("loginModal").classList.add("show");document.getElementById("password").focus()}
-function closeLogin(){document.getElementById("loginModal").classList.remove("show");document.getElementById("password").value="";document.getElementById("loginError").style.display="none"}
-function login(){
- if(document.getElementById("password").value===ADMIN_PASSWORD){
-  logged=true;closeLogin();document.getElementById("loginBtn").style.display="none";document.getElementById("logoutBtn").style.display="inline-block";document.getElementById("adminbar").classList.add("show");render();
- }else document.getElementById("loginError").style.display="block";
-}
-function logout(){logged=false;document.getElementById("loginBtn").style.display="inline-block";document.getElementById("logoutBtn").style.display="none";document.getElementById("adminbar").classList.remove("show");render()}
-function openEdit(i){
- current=i;
- const a=i<0?{reg:"",type:"",engine:"",msn:"",line:"",date:"",status:"運用中",group:"",note:"",photo:""}:aircraft[i];
- document.getElementById("editTitle").textContent=i<0?"機体を追加":"機体を編集";
- document.getElementById("deleteBtn").style.display=i<0?"none":"inline-block";
- document.getElementById("fReg").value=a.reg;document.getElementById("fType").value=a.type;document.getElementById("fEngine").value=a.engine;
- document.getElementById("fMsn").value=a.msn;document.getElementById("fLine").value=a.line;document.getElementById("fDate").value=a.date;
- document.getElementById("fStatus").value=a.status;document.getElementById("fNote").value=a.note||"";document.getElementById("fPhoto").value=a.photo||"";
- document.getElementById("editModal").classList.add("show");
-}
-function closeEdit(){document.getElementById("editModal").classList.remove("show")}
-function saveAircraft(){
- const reg=document.getElementById("fReg").value.trim();
- if(!reg){alert("機体番号を入力してください");return}
- const a={reg,type:document.getElementById("fType").value.trim(),engine:document.getElementById("fEngine").value.trim(),msn:document.getElementById("fMsn").value.trim(),line:document.getElementById("fLine").value.trim(),date:document.getElementById("fDate").value.trim(),status:document.getElementById("fStatus").value,group:reg.match(/JA71[5-7]A/)? "715":"741",note:document.getElementById("fNote").value.trim(),photo:document.getElementById("fPhoto").value.trim()};
- if(current<0) aircraft.push(a); else aircraft[current]=a;
- localStorage.setItem("ana777fleet",JSON.stringify(aircraft));closeEdit();render();
-}
-function removeAircraft(){if(current>=0&&confirm("この機体を削除しますか？")){aircraft.splice(current,1);localStorage.setItem("ana777fleet",JSON.stringify(aircraft));closeEdit();render()}}
-document.getElementById("loginBtn").onclick=openLogin;document.getElementById("logoutBtn").onclick=logout;
-document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-document.getElementById("search").oninput=render;document.getElementById("typeFilter").onchange=render;render();
-</script>
+<script src="js/app.js"></script>
 </body>
 </html>
