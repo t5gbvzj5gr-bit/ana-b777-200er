@@ -63,6 +63,12 @@ create index if not exists aircraft_photos_aircraft_id_idx
 alter table public.aircraft enable row level security;
 alter table public.aircraft_photos enable row level security;
 
+-- テーブル権限（RLSポリシーとは別に必要です）
+grant usage on schema public to anon, authenticated;
+grant select on public.aircraft, public.aircraft_photos to anon;
+grant select, insert, update, delete on public.aircraft, public.aircraft_photos to authenticated;
+grant select, insert, update, delete on public.aircraft, public.aircraft_photos to service_role;
+
 drop policy if exists "aircraft_public_read"   on public.aircraft;
 drop policy if exists "aircraft_admin_insert"  on public.aircraft;
 drop policy if exists "aircraft_admin_update"  on public.aircraft;
