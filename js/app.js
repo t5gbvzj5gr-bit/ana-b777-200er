@@ -184,7 +184,7 @@ function render() {
     <tr>
       ${isAdmin() ? `<td data-label="選択"><input type="checkbox" class="row-check" data-id="${esc(a.id || "")}" ${a.id && selectedIds.has(a.id) ? "checked" : ""} ${a.id ? "" : "disabled"}></td>` : ""}
       <td data-label="機体番号" class="reg" data-action="detail" data-key="${esc(a.id ?? a.registration)}">${esc(a.registration)}</td>
-      <td data-label="機種">${esc(a.aircraft_type)}${a.variant ? `<br><small style="color:#667789">${esc(a.variant)}</small>` : ""}</td>
+      <td data-label="機種"><span class="type-name">${esc(a.aircraft_type)}</span>${a.variant ? `<br><small style="color:#667789;font-size:11px">${esc(a.variant)}</small>` : ""}</td>
       <td data-label="座席数">${seatText(a.seat_count)}</td>
       <td data-label="運用">${a.operation_type ? `<span class="badge">${esc(a.operation_type)}</span>` : "—"}</td>
       <td data-label="機齢">${info ? `${esc(info.text)}<br><small style="color:#667789">${esc(info.decimal)}年</small>` : "—"}</td>
