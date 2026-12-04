@@ -97,6 +97,17 @@ footer{max-width:1120px;margin:20px auto 40px;padding:0 20px;color:#758596;font-
 .op-pill.other{background:#e5e7eb;color:#4b5563}
 .op-pill.st{background:#fee2e2;color:#b91c1c}
 .op-pill.livery{background:#fef3c7;color:#92400e}
+.view-tabs{display:flex;gap:8px;margin:0 0 10px}
+.vtab{padding:8px 18px;border:1px solid #cbd5e1;background:#fff;border-radius:999px;font-size:14px;font-weight:700;color:#44586c;cursor:pointer}
+.vtab.active{background:#07538f;border-color:#07538f;color:#fff}
+.archive-year{padding:14px 18px 4px;font-weight:800;font-size:15px;color:#07538f}
+.chart-title{margin:14px 0 6px;font-size:13px;color:#44586c}
+.bar-row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px}
+.bar-label{width:64px;flex:none;text-align:right;color:#33475c}
+.bar-track{flex:1;background:#eef2f6;border-radius:6px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:#2f7fc4;border-radius:6px}
+.bar-num{width:40px;flex:none;color:#33475c}
+.bar-empty{font-size:13px;color:#8496a9}
 .op-pill.st-res{background:#dbeafe;color:#1d4ed8}
 .fr-edit{padding:6px 12px;font-size:12px}
 .fr-line2{margin-top:7px;display:flex;gap:16px;flex-wrap:wrap;color:#7c8a99;font-size:13.5px}
