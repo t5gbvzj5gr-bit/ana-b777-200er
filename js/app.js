@@ -65,6 +65,7 @@ const seatText = v => (v === null || v === undefined || v === "") ? "—" : `${v
 
 let aircraft = [];
 let selectedIds = new Set();
+let archiveMode = false; // 退役アーカイブ表示中か
 let session = null;
 let currentId = null; // 編集中・詳細表示中の機体 id（未設定表示時は registration を使う）
 const isAdmin = () => !!session;
@@ -182,9 +183,10 @@ function render() {
   const seatF = document.getElementById("seatFilter").value;
   const livF = document.getElementById("liveryFilter").value;
   const rows = aircraft.filter(a => {
+    if (archiveMode && a.status !== "退役") return false;
     if (g !== "all" && a.aircraft_type !== g) return false;
     if (op !== "all" && (a.operation_type || "") !== op) return false;
-    if (st !== "all" && a.status !== st) return false;
+    if (!archiveMode && st !== "all" && a.status !== st) return false;
     if (livF === "__any__" && !(a.special_livery || "").trim()) return false;
     if (livF === "__none__" && (a.special_livery || "").trim()) return false;
     if (livF !== "all" && livF !== "__any__" && livF !== "__none__" && (a.special_livery || "") !== livF) return false;
@@ -207,14 +209,38 @@ function render() {
     return [a.registration, a.msn, a.aircraft_type, a.variant, a.status, a.line_number, a.engine, a.operation_type, a.special_livery]
       .some(v => String(v ?? "").toLowerCase().includes(q));
   });
+  // 並び替え
+  const sortKey = document.getElementById("sortSelect").value;
+  const dateVal = t => { const p = parseDateText(t); return p ? p.y * 10000 + p.mo * 100 + (p.d || 0) : null; };
+  if (archiveMode) {
+    rows.sort((x, y) => (dateVal(y.retirement_date) ?? -1) - (dateVal(x.retirement_date) ?? -1));
+  } else if (sortKey === "ageDesc" || sortKey === "ageAsc") {
+    rows.sort((x, y) => {
+      const ix = ageInfo(x), iy = ageInfo(y);
+      if (!ix && !iy) return 0; if (!ix) return 1; if (!iy) return -1;
+      return sortKey === "ageDesc" ? iy.months - ix.months : ix.months - iy.months;
+    });
+  } else if (sortKey === "seatDesc" || sortKey === "seatAsc") {
+    rows.sort((x, y) => {
+      const sx = x.seat_count, sy = y.seat_count;
+      if (sx == null && sy == null) return 0; if (sx == null) return 1; if (sy == null) return -1;
+      return sortKey === "seatDesc" ? sy - sx : sx - sy;
+    });
+  } else if (sortKey === "anaDesc" || sortKey === "anaAsc") {
+    rows.sort((x, y) => {
+      const dx = dateVal(x.ana_registration_date), dy = dateVal(y.ana_registration_date);
+      if (dx == null && dy == null) return 0; if (dx == null) return 1; if (dy == null) return -1;
+      return sortKey === "anaDesc" ? dy - dx : dx - dy;
+    });
+  }
   const list = document.getElementById("fleet");
   document.getElementById("selectAllBar").style.display = isAdmin() ? "" : "none";
   if (!rows.length) {
-    list.innerHTML = '<div class="empty">該当する機体がありません。</div>';
+    list.innerHTML = archiveMode ? '<div class="empty">退役した機体はまだありません。</div>' : '<div class="empty">該当する機体がありません。</div>';
     updateBulkbar();
     return;
   }
-  list.innerHTML = rows.map(a => {
+  const rowHtml = a => {
     const info = ageInfo(a);
     const key = esc(a.id ?? a.registration);
     const opPill = a.operation_type ? `<span class="op-pill ${opClass(a.operation_type)}">${esc(opShort(a.operation_type))}</span>` : "";
@@ -245,7 +271,19 @@ function render() {
       </div>
       </div>
     </div>`;
-  }).join("");
+  };
+  if (archiveMode) {
+    let lastYear = null;
+    list.innerHTML = rows.map(a => {
+      const p = parseDateText(a.retirement_date);
+      const yr = p ? p.y + "年" : "退役日不明";
+      const head = yr !== lastYear ? `<div class="archive-year">${esc(yr)}</div>` : "";
+      lastYear = yr;
+      return head + rowHtml(a);
+    }).join("");
+  } else {
+    list.innerHTML = rows.map(rowHtml).join("");
+  }
   updateBulkbar();
 }
 
@@ -456,6 +494,28 @@ function renderStats() {
       return `<span class="chip">${esc(t)} <b>${counts[t]}機</b>${esc(avg)}</span>`;
     }).join("") ||
     '<span class="chip">データなし</span>';
+
+  // 統計グラフ（登録年ごと・状態ごと）
+  const barChart = (entries) => {
+    const max = Math.max(1, ...entries.map(e => e.n));
+    return entries.map(e =>
+      `<div class="bar-row"><span class="bar-label">${esc(e.label)}</span>` +
+      `<div class="bar-track"><div class="bar-fill" style="width:${Math.round(e.n / max * 100)}%"></div></div>` +
+      `<span class="bar-num">${e.n}機</span></div>`).join("");
+  };
+  const byYear = {};
+  aircraft.forEach(a => {
+    const p = parseDateText(a.ana_registration_date);
+    if (p) byYear[p.y] = (byYear[p.y] || 0) + 1;
+  });
+  document.getElementById("yearChart").innerHTML =
+    barChart(Object.keys(byYear).sort().map(y => ({ label: y + "年", n: byYear[y] }))) ||
+    '<div class="bar-empty">データなし</div>';
+  const statusCounts = {};
+  aircraft.forEach(a => { if (a.status) statusCounts[a.status] = (statusCounts[a.status] || 0) + 1; });
+  document.getElementById("statusChart").innerHTML =
+    barChart(STATUSES.filter(st => statusCounts[st]).map(st => ({ label: st, n: statusCounts[st] }))) ||
+    '<div class="bar-empty">データなし</div>';
 }
 
 function findAircraft(key) {
@@ -758,7 +818,17 @@ function buildStatusOptions() {
     '<option value="">未設定</option>' + OPERATION_TYPES.map(s => `<option>${esc(s)}</option>`).join("");
 }
 
+function setArchiveMode(on) {
+  archiveMode = on;
+  document.getElementById("tabAll").classList.toggle("active", !on);
+  document.getElementById("tabArchive").classList.toggle("active", on);
+  render();
+}
+
 function bindEvents() {
+  document.getElementById("tabAll").addEventListener("click", () => setArchiveMode(false));
+  document.getElementById("tabArchive").addEventListener("click", () => setArchiveMode(true));
+  document.getElementById("sortSelect").addEventListener("change", render);
   document.getElementById("search").addEventListener("input", render);
   document.getElementById("typeFilter").addEventListener("change", render);
   ["operationFilter", "statusFilter", "ageFilter", "seatFilter", "liveryFilter"].forEach(id =>
