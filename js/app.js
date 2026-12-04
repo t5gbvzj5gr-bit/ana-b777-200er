@@ -11,7 +11,7 @@ const AIRCRAFT_TYPES = [
   "Boeing 777-200", "Boeing 777-200ER", "Boeing 777-300", "Boeing 777-300ER",
   "Boeing 787-8", "Boeing 787-9", "Boeing 787-10", "DHC8-400"
 ];
-const STATUSES = ["運用中", "予約登録", "整備中", "退役", "保管", "その他"];
+const STATUSES = ["運用中", "予約登録", "整備中", "離脱中", "退役", "保管", "その他"];
 const PHOTO_BUCKET = "aircraft-photos";
 let photoThumbs = {}; // aircraft_id -> 最初の写真の public_url（一覧サムネイル用）
 
@@ -244,7 +244,7 @@ function render() {
     const info = ageInfo(a);
     const key = esc(a.id ?? a.registration);
     const opPill = a.operation_type ? `<span class="op-pill ${opClass(a.operation_type)}">${esc(opShort(a.operation_type))}</span>` : "";
-    const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill ${a.status === "予約登録" ? "st-res" : "st"}">${esc(a.status)}</span>` : "";
+    const statusPill = a.status && a.status !== "運用中" ? `<span class="op-pill ${a.status === "予約登録" ? "st-res" : a.status === "離脱中" ? "st-out" : "st"}">${esc(a.status)}</span>` : "";
     const wifi = a.wifi === true ? '<span class="fr-wifi">Wi-Fi ○</span>' : a.wifi === false ? '<span class="fr-wifi">Wi-Fi ×</span>' : "";
     const liveryPill = (a.special_livery || "").trim() ? `<span class="op-pill livery">${esc(a.special_livery)}</span>` : "";
     const thumb = a.id && photoThumbs[a.id]
